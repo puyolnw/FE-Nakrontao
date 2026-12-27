@@ -27,9 +27,11 @@
 	const shops = resource<Shop[]>(() => '/api/v1/shops');
 
 	// Scope 3.8: nearby places and services from stored coordinates.
+	// A place previewed before its pin is set has no position yet.
+	const located = $derived(Number.isFinite(place.data?.lat) && Number.isFinite(place.data?.lon));
 	const nearby = $derived.by(() => {
 		const p = place.data;
-		if (!p) return [];
+		if (!p || !located) return [];
 		const ps = (all.data ?? []).filter((x) => x.id !== p.id).map((x) => ({ name: tr(x.name), href: `/places/${x.id}`, km: haversineKm(p.lat, p.lon, x.lat, x.lon), kind: tx(`cat.${x.category}`) }));
 		const ss = (shops.data ?? []).filter((s) => s.lat !== null && s.lon !== null).map((s) => ({ name: tr(s.name), href: `/community/${s.id}`, km: haversineKm(p.lat, p.lon, s.lat!, s.lon!), kind: tx(`cat.${s.kind === 'product' || s.kind === 'shop' ? 'community' : s.kind}`) }));
 		return [...ps, ...ss].filter((x) => x.km <= 5).sort((a, b) => a.km - b.km).slice(0, 8);
@@ -75,8 +77,10 @@
 	{@const hasDesc = descText.trim().length > 0}
 	<PageHead section={tx(`cat.${p.category}`)} title={tr(p.name)} lead={plainExcerpt(descText)} photo={imgs[0] ?? photos.places}>
 		<div class="hero-actions">
+			{#if located}
 			<a class="btn accent" href={directionsUrl(p.lat, p.lon, 'walking')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(p.name), i18n.lang)}><Footprints size={18} /> {t('place.walkShort')}</a>
 			<a class="btn ghost" href={directionsUrl(p.lat, p.lon, 'driving')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(p.name), i18n.lang)}><Car size={18} /> {t('place.driveShort')}</a>
+			{/if}
 			<button class="icon-btn" onclick={onShare} aria-label={t('common.share')} title={t('common.share')}><Share2 size={20} /></button>
 			{#if shared}<span class="small" role="status">{shared}</span>{/if}
 		</div>
@@ -120,7 +124,7 @@
 				{#if publicSource(p.source)}<p class="small muted">{t('common.source')}: {pickLang(publicSource(p.source), i18n.lang)}</p>{/if}
 			</div>
 			<aside use:reveal>
-				<div><div class="map"><MapView pins={[{ lat: p.lat, lon: p.lon, label: tr(p.name), kind: p.category === 'sacred' ? 'sacred' : 'other' }]} height="300px" /></div></div>
+				{#if located}<div><div class="map"><MapView pins={[{ lat: p.lat, lon: p.lon, label: tr(p.name), kind: p.category === 'sacred' ? 'sacred' : 'other' }]} height="300px" /></div></div>{/if}
 				<div>
 				{#if nearby.length}
 					<div class="section-head h-near"><div><p class="eyebrow">{t('nav.places')}</p><h2>{t('place.nearby')}</h2></div></div>

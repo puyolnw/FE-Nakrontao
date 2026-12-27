@@ -14,10 +14,11 @@ const csp = [
 	"img-src 'self' data: https:",
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 	"font-src 'self' https://fonts.gstatic.com",
-	'frame-src https://www.youtube-nocookie.com',
+	// The back office preview shows the site's own pages in a frame; other sites still cannot frame it.
+	"frame-src 'self' https://www.youtube-nocookie.com",
 	"connect-src 'self'",
 	"object-src 'none'",
-	"frame-ancestors 'none'",
+	"frame-ancestors 'self'",
 	"base-uri 'self'",
 	"form-action 'self'",
 	'upgrade-insecure-requests',
@@ -47,7 +48,7 @@ const caddyfile = `{
 		-Server
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		X-Frame-Options DENY
+		X-Frame-Options SAMEORIGIN
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
 		Cross-Origin-Opener-Policy same-origin
