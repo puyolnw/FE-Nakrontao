@@ -23,7 +23,9 @@
 		const item = $state.snapshot(form) as Record<string, unknown>;
 		const now = new Date().toISOString();
 		if (path === 'news') item.published_at ||= now;
-		host.sntDraft = { path, lang, item: { ...item, id, updated_at: now } };
+		// An event without a date yet is shown in the current month as "date to be announced".
+		const undated = path === 'events' && !item.starts_at ? { starts_at: now, ends_at: now, date_status: 'pending' } : {};
+		host.sntDraft = { path, lang, item: { ...item, ...undated, id, updated_at: now } };
 	};
 	put(); // the page inside reads it while it starts
 	$effect(() => () => delete host.sntDraft);
