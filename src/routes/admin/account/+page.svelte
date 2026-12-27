@@ -29,8 +29,8 @@
 	<label class="field">รหัสผ่านปัจจุบัน<input type="password" bind:value={current} autocomplete="current-password" required /></label>
 	<label class="field">รหัสผ่านใหม่ (10–128 ตัวอักษร)<input type="password" bind:value={next} minlength="10" maxlength="128" autocomplete="new-password" required /></label>
 	<label class="field">ยืนยันรหัสผ่านใหม่<input type="password" bind:value={confirmPw} autocomplete="new-password" required /></label>
-	{#if msg}<p class="notice">{msg}</p>{/if}
-	{#if err}<p class="error">{err}</p>{/if}
+	{#if msg}<p class="ok" role="status">{msg}</p>{/if}
+	{#if err}<p class="error" role="alert">{err}</p>{/if}
 	<button class="btn">บันทึก</button>
 </form>
 
@@ -42,5 +42,13 @@
 		display: grid;
 		gap: var(--space-3);
 		max-width: 420px;
+	}
+	.ok {
+		margin: 0;
+		padding: 10px 14px;
+		border: 1px solid #86efac;
+		border-radius: 8px;
+		background: #f0fdf4;
+		color: #166534;
 	}
 </style>

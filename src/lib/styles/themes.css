@@ -1,0 +1,1045 @@
+/*
+ * 11-Theme Preview System:
+ *   1–6: Villagers' Brief — Red · Gold · Black ("เจ้าพ่อชอบสีแดง")
+ *   7–11: Curated Spiritual Smart Tourism Palettes
+ */
+
+/* ---------- Default bridge tokens (matches brief-1-night-shrine) ---------- */
+:root {
+	--body-glow-1: rgb(200 32 44 / 0.28);
+	--body-glow-2: rgb(233 190 98 / 0.06);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #5a1a1c, #1a0507);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(18 4 6 / 0.25), rgb(18 4 6 / 0.7) 80%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(90 8 16 / 0.35), rgb(18 4 6 / 0.15) 40%, rgb(18 4 6 / 0.9));
+	--hero-pool: radial-gradient(closest-side, rgb(10 2 4 / 0.78), rgb(10 2 4 / 0.35) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(14 3 5 / 0.92), rgb(14 3 5 / 0.35) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(60 6 12 / 0.55), rgb(18 4 6 / 0.45) 40%, rgb(14 3 5 / 0.97) 92%);
+	--ph-fg: #fbf6ee;
+	--hero-pill-bg: rgb(20 5 8 / 0.78);
+	--hero-pill-border: var(--line-strong);
+	--hero-kicker-fg: var(--gold-300);
+	--hero-tagline-fg: var(--smoke-200);
+	--hero-text-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
+	--hero-h1-shadow: drop-shadow(0 2px 3px rgb(0 0 0 / 0.85)) drop-shadow(0 8px 28px rgb(0 0 0 / 0.75));
+	--hero-input-fg: #fbf6ee;
+	--hero-input-ph: #c7ad9a;
+	--hero-gold-text: linear-gradient(180deg, #fff4d2 0%, #f6d98e 38%, #e2b458 72%, #c99236 100%);
+	--tile-scrim: linear-gradient(180deg, rgb(18 4 6 / 0.2) 10%, rgb(18 4 6 / 0.97) 75%);
+	--marquee-bg: var(--night-950);
+	--marquee-fg: var(--gold-200);
+	--marquee-star: var(--gold-400);
+	--heading-color: var(--gold-300);
+	--eyebrow-color: var(--gold-300);
+	--eyebrow-star: var(--gold-400);
+	--eyebrow-glow: 0 0 12px rgb(233 190 98 / 0.8);
+	--ornament-color: var(--gold-400);
+	--lede-color: var(--smoke-200);
+	--cta-bg: var(--gold-grad);
+	--cta-fg: #120406;
+	--cta-shadow: 0 8px 24px -10px rgb(241 198 106 / 0.6);
+	--btn-primary-bg: var(--gold-grad);
+	--btn-primary-fg: #120406;
+	--btn-quiet-bg: rgb(241 198 106 / 0.14);
+	--btn-quiet-hover-bg: rgb(241 198 106 / 0.24);
+	--btn-quiet-fg: #fff7e6;
+	--btn-quiet-line: rgb(241 198 106 / 0.58);
+	--lux-bg: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%), var(--bg-raised);
+	--lux-border: linear-gradient(160deg, rgb(241 198 106 / 0.55), rgb(241 198 106 / 0.08) 45%, rgb(241 198 106 / 0.25));
+	--input-bg: rgb(0 0 0 / 0.22);
+	--input-border: rgb(241 198 106 / 0.22);
+	--orb-grad: radial-gradient(circle at 35% 30%, #ffe9a8, #d4a341 55%, #8f6420);
+	--orb-fg: #120406;
+	--tabbar-bg: rgb(20 5 8 / 0.96);
+	--ritual-bg: linear-gradient(180deg, var(--parchment-100), var(--parchment-200));
+	--ritual-card-bg: var(--parchment-50);
+	--ritual-card-border: #d9bf8a;
+	--ritual-title: var(--lacquer-600);
+	--ritual-accent: var(--lacquer-600);
+	--ritual-text: var(--ink-900);
+	--ritual-muted: var(--ink-500);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(160 60 40 / 0.22), transparent 70%), linear-gradient(180deg, #2e1210, #1d0a09);
+	--panel-inset: #241010;
+	--panel-border: rgb(212 163 65 / 0.7);
+	--panel-inner-border: rgb(212 163 65 / 0.4);
+	--panel-fg: #fbf6ee;
+	--panel-muted: #d5c1b0;
+	--panel-heading: var(--gold-300);
+	--panel-accent: var(--gold-400);
+	--wish-fg: #fbe9e0;
+	--wish-muted: rgb(251 233 224 / 0.85);
+	--footer-bg: #120406;
+	--footer-fg: #fbf6ee;
+	--footer-muted: #cdb9a8;
+	--footer-link: #e9dccb;
+	--footer-head: var(--gold-300);
+	--yantra-1: #fff1c2;
+	--yantra-2: #d4a341;
+	--yantra-3: #f6d88b;
+	--yantra-glow: rgb(233 190 98 / 0.35);
+}
+
+/* ============================================================================
+ * 02 · brief-1b-soft-shrine — แดงชาดนุ่ม (โทนต้นฉบับลดความสดของแดง ละมุนตา)
+ * ============================================================================ */
+:root[data-theme='brief-1b-soft-shrine'] {
+	--night-950: #110809;
+	--night-900: #1a0d0f;
+	--night-800: #261417;
+	--lacquer-600: #7c222b;
+	--lacquer-500: #932c36;
+	--lacquer-300: #d9999f;
+	--gold-200: #fbf0cf;
+	--gold-300: #f0d084;
+	--gold-400: #dfba64;
+	--gold-500: #be913c;
+	--gold-text: linear-gradient(180deg, #fff5d8 0%, #f0d084 42%, #be913c 100%);
+	--hero-gold-text: linear-gradient(180deg, #fff5d8 0%, #f0d084 40%, #dfba64 74%, #be913c 100%);
+	--gold-grad: linear-gradient(120deg, #fbf0cf 0%, #e5bd6c 38%, #ad7f2f 72%, #f0d084 100%);
+	--lacquer-grad: linear-gradient(160deg, #8a2832 0%, #4c141a 100%);
+	--bg: #150a0c;
+	--bg-raised: #201013;
+	--bg-sunken: #0f0708;
+	--bg-tint: #2a1519;
+	--card-bg: #201013;
+	--fg: #faf4ec;
+	--fg-muted: #cfbda9;
+	--line: rgb(223 186 100 / 0.22);
+	--line-strong: rgb(223 186 100 / 0.44);
+	--brand: #f0d084;
+	--brand-strong: #fbf0cf;
+	--accent: #dfba64;
+	--accent-strong: #f0d084;
+	--accent-soft: rgb(223 186 100 / 0.14);
+	--glass: rgb(21 10 12 / 0.78);
+	--glass-solid: rgb(21 10 12 / 0.94);
+	--glass-line: rgb(223 186 100 / 0.34);
+	--body-glow-1: rgb(138 40 50 / 0.17);
+	--body-glow-2: rgb(223 186 100 / 0.06);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #44191e, #150a0c);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(21 10 12 / 0.3), rgb(17 8 9 / 0.78) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(68 20 26 / 0.34), rgb(21 10 12 / 0.22) 42%, rgb(21 10 12 / 0.92));
+	--hero-pool: radial-gradient(closest-side, rgb(17 8 9 / 0.76), rgb(17 8 9 / 0.32) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(18 8 10 / 0.9), rgb(18 8 10 / 0.36) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(56 18 23 / 0.5), rgb(21 10 12 / 0.45) 40%, rgb(18 8 10 / 0.97) 92%);
+	--hero-pill-bg: rgb(21 10 12 / 0.8);
+	--hero-kicker-fg: #f0d084;
+	--hero-tagline-fg: #ebe0d2;
+	--tile-scrim: linear-gradient(180deg, rgb(21 10 12 / 0.22) 10%, rgb(17 8 9 / 0.97) 75%);
+	--marquee-bg: #110809;
+	--marquee-fg: #fbf0cf;
+	--marquee-star: #dfba64;
+	--heading-color: #f0d084;
+	--eyebrow-color: #f0d084;
+	--eyebrow-star: #dfba64;
+	--ornament-color: #dfba64;
+	--lede-color: #ebe0d2;
+	--btn-quiet-bg: rgb(223 186 100 / 0.14);
+	--btn-quiet-hover-bg: rgb(223 186 100 / 0.24);
+	--btn-quiet-fg: #fbf4e4;
+	--btn-quiet-line: rgb(223 186 100 / 0.55);
+	--tabbar-bg: rgb(21 10 12 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(138 40 50 / 0.16), transparent 70%), linear-gradient(180deg, #271316, #180b0d);
+	--panel-inset: #1f0f12;
+	--footer-bg: #110809;
+	--yantra-1: #fbf0cf;
+	--yantra-2: #dfba64;
+	--yantra-3: #f0d084;
+	--yantra-glow: rgb(223 186 100 / 0.28);
+}
+
+/* ============================================================================
+ * 03 · brief-2-imperial-crimson — แดงมงคลเจ้าพ่อ (พื้นแดงเข้มเด่น ขลิบทอง ตัดดำ)
+ * ============================================================================ */
+:root[data-theme='brief-2-imperial-crimson'] {
+	--night-950: #2b0408;
+	--night-900: #5c0911;
+	--night-800: #780d17;
+	--lacquer-600: #b8121f;
+	--lacquer-500: #e01b2b;
+	--lacquer-300: #ff9ea5;
+	--gold-200: #fff6c9;
+	--gold-300: #ffe484;
+	--gold-400: #ffd04d;
+	--gold-500: #e3a81e;
+	--gold-text: linear-gradient(180deg, #fffbe0 0%, #ffe484 45%, #e3a81e 100%);
+	--hero-gold-text: linear-gradient(180deg, #fffbe0 0%, #ffd24d 45%, #e0a01c 100%);
+	--gold-grad: linear-gradient(120deg, #fff6c9 0%, #ffd04d 38%, #c98c12 72%, #ffe484 100%);
+	--lacquer-grad: linear-gradient(160deg, #b80f1d 0%, #5a060d 100%);
+	--bg: #660a12;
+	--bg-raised: #7d0e18;
+	--bg-sunken: #3d050a;
+	--bg-tint: #8a111c;
+	--card-bg: #7d0e18;
+	--fg: #fffbf4;
+	--fg-muted: #f5d8cc;
+	--line: rgb(255 228 132 / 0.28);
+	--line-strong: rgb(255 228 132 / 0.56);
+	--brand: #ffd04d;
+	--brand-strong: #fff6c9;
+	--accent: #ffd04d;
+	--accent-strong: #ffe484;
+	--accent-soft: rgb(255 228 132 / 0.18);
+	--glass: rgb(43 4 8 / 0.78);
+	--glass-solid: rgb(43 4 8 / 0.94);
+	--glass-line: rgb(255 228 132 / 0.42);
+	--body-glow-1: rgb(255 48 64 / 0.45);
+	--body-glow-2: rgb(255 208 77 / 0.16);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #99101c, #3b0409);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(92 8 16 / 0.35), rgb(48 4 8 / 0.82) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(165 18 30 / 0.52), rgb(82 8 15 / 0.32) 42%, rgb(58 5 10 / 0.95));
+	--hero-pool: radial-gradient(closest-side, rgb(64 5 10 / 0.75), rgb(64 5 10 / 0.25) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(54 5 10 / 0.9), rgb(54 5 10 / 0.4) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(145 14 26 / 0.55), rgb(70 6 12 / 0.48) 40%, rgb(54 5 10 / 0.97) 92%);
+	--hero-pill-bg: rgb(22 3 5 / 0.88);
+	--hero-kicker-fg: #ffe484;
+	--hero-tagline-fg: #fff9ef;
+	--tile-scrim: linear-gradient(180deg, rgb(66 6 12 / 0.18) 10%, rgb(34 3 6 / 0.96) 75%);
+	--marquee-bg: #990d19;
+	--marquee-fg: #ffe484;
+	--marquee-star: #ffffff;
+	--heading-color: #ffe484;
+	--eyebrow-color: #ffe484;
+	--eyebrow-star: #fff6c9;
+	--ornament-color: #ffe484;
+	--lede-color: #fff6ec;
+	/* Jet Black CTA button with bright gold text: red + gold + black */
+	--cta-bg: linear-gradient(160deg, #210609 0%, #0d0204 100%);
+	--cta-fg: #ffe484;
+	--cta-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(255 228 132 / 0.55);
+	--btn-primary-bg: linear-gradient(160deg, #210609 0%, #0d0204 100%);
+	--btn-primary-fg: #ffe484;
+	--btn-quiet-bg: rgb(16 3 5 / 0.45);
+	--btn-quiet-hover-bg: rgb(16 3 5 / 0.72);
+	--btn-quiet-fg: #fff6c9;
+	--btn-quiet-line: rgb(255 228 132 / 0.55);
+	--tabbar-bg: rgb(32 4 7 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(224 27 43 / 0.3), transparent 70%), linear-gradient(180deg, #240407, #130204);
+	--panel-inset: #190305;
+	--footer-bg: #1d0306;
+	--yantra-1: #fffbe0;
+	--yantra-2: #ffd04d;
+	--yantra-3: #ffe484;
+}
+
+/* ============================================================================
+ * 03 · brief-3-obsidian-vermilion — ดำนิลกาฬ ลายรดน้ำ (ดำสนิท แดงชาดสด ทอง 24K)
+ * ============================================================================ */
+:root[data-theme='brief-3-obsidian-vermilion'] {
+	--night-950: #09090b;
+	--night-900: #131317;
+	--night-800: #1d1d22;
+	--lacquer-600: #c81927;
+	--lacquer-500: #dc1c2a;
+	--lacquer-300: #ff4757;
+	--gold-200: #fff4cf;
+	--gold-300: #f5c542;
+	--gold-400: #e8b024;
+	--gold-500: #c78d12;
+	--gold-text: linear-gradient(180deg, #ff707d 0%, #dc1c2a 65%, #a1101b 100%);
+	--hero-gold-text: linear-gradient(180deg, #ffffff 0%, #ffd6da 45%, #ff4757 100%);
+	--gold-grad: linear-gradient(120deg, #fff3c4 0%, #f5c542 35%, #c78d12 70%, #f5c542 100%);
+	--lacquer-grad: linear-gradient(160deg, #dc1c2a 0%, #8f0e18 100%);
+	--bg: #09090b;
+	--bg-raised: #131317;
+	--bg-sunken: #1d1d22;
+	--bg-tint: #201a1d;
+	--card-bg: #131317;
+	--fg: #f5f5f7;
+	--fg-muted: #c2c2cc;
+	--line: rgb(255 71 87 / 0.2);
+	--line-strong: rgb(245 197 66 / 0.42);
+	--brand: #ff4757;
+	--brand-strong: #ff7a85;
+	--accent: #f5c542;
+	--accent-strong: #ff6b78;
+	--accent-soft: rgb(255 71 87 / 0.16);
+	--glass: rgb(12 12 15 / 0.78);
+	--glass-solid: rgb(12 12 15 / 0.95);
+	--glass-line: rgb(255 71 87 / 0.3);
+	--body-glow-1: rgb(220 28 42 / 0.25);
+	--body-glow-2: rgb(245 197 66 / 0.08);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #2a0a0e, #09090b);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(9 9 11 / 0.32), rgb(9 9 11 / 0.85) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(32 8 12 / 0.36), rgb(9 9 11 / 0.26) 40%, rgb(9 9 11 / 0.96));
+	--hero-pool: radial-gradient(closest-side, rgb(9 9 11 / 0.8), rgb(9 9 11 / 0.38) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(9 9 11 / 0.92), rgb(9 9 11 / 0.4) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(42 8 12 / 0.48), rgb(9 9 11 / 0.48) 40%, rgb(9 9 11 / 0.97) 92%);
+	--hero-pill-bg: rgb(14 14 18 / 0.88);
+	--hero-kicker-fg: #f5c542;
+	--hero-tagline-fg: #f5f5f7;
+	--hero-h1-shadow: drop-shadow(0 4px 26px rgb(255 71 87 / 0.4));
+	--tile-scrim: linear-gradient(180deg, rgb(9 9 11 / 0.16) 10%, rgb(9 9 11 / 0.97) 76%);
+	--marquee-bg: #050507;
+	--marquee-fg: #f5f5f7;
+	--marquee-star: #ff4757;
+	--heading-color: #ff4757;
+	--eyebrow-color: #f5c542;
+	--eyebrow-star: #ff4757;
+	--eyebrow-glow: 0 0 12px rgb(255 71 87 / 0.7);
+	--ornament-color: #ff4757;
+	--lede-color: #e4e4ec;
+	--cta-bg: linear-gradient(160deg, #dc1c2a 0%, #99101b 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 28px -8px rgb(220 28 42 / 0.65);
+	--btn-primary-bg: linear-gradient(160deg, #dc1c2a 0%, #99101b 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(245 197 66 / 0.14);
+	--btn-quiet-hover-bg: rgb(245 197 66 / 0.24);
+	--btn-quiet-fg: #fff7dc;
+	--btn-quiet-line: rgb(245 197 66 / 0.6);
+	--tabbar-bg: rgb(11 11 14 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(220 28 42 / 0.24), transparent 70%), linear-gradient(180deg, #17171c, #0b0b0e);
+	--panel-inset: #0e0e12;
+	--panel-heading: #ff6b78;
+	--footer-bg: #060608;
+	--footer-head: #ff6b78;
+	--yantra-1: #ffffff;
+	--yantra-2: #dc1c2a;
+	--yantra-3: #f5c542;
+	--yantra-glow: rgb(255 71 87 / 0.35);
+}
+
+/* ============================================================================
+ * 04 · brief-4-daylight-red-gold — แดง–ทอง–ดำ สว่างกลางแจ้ง (อ่านชัดกลางแดด)
+ * ============================================================================ */
+:root[data-theme='brief-4-daylight-red-gold'] {
+	color-scheme: light;
+	--night-950: #161010;
+	--night-900: #241917;
+	--night-800: #362220;
+	--lacquer-600: #b8121f;
+	--lacquer-500: #d11928;
+	--lacquer-300: #a80f1c;
+	--gold-200: #ffe596;
+	--gold-300: #c98a18;
+	--gold-400: #b0760c;
+	--gold-500: #8f5c06;
+	--gold-text: linear-gradient(180deg, #c41220 0%, #780610 100%);
+	--hero-gold-text: linear-gradient(180deg, #c41220 0%, #780610 100%);
+	--gold-grad: linear-gradient(120deg, #d89b28 0%, #b57712 50%, #945e0a 100%);
+	--lacquer-grad: linear-gradient(160deg, #c41220 0%, #850a14 100%);
+	--bg: #faf3e8;
+	--bg-raised: #ffffff;
+	--bg-sunken: #f2e5d2;
+	--bg-tint: #f5e8d6;
+	--card-bg: #ffffff;
+	--fg: #161010;
+	--fg-muted: #59463e;
+	--fg-faint: #e8d5bd;
+	--line: rgb(184 18 31 / 0.16);
+	--line-strong: rgb(184 18 31 / 0.38);
+	--brand: #b8121f;
+	--brand-strong: #850a14;
+	--brand-soft: rgb(184 18 31 / 0.1);
+	--accent: #b8121f;
+	--accent-strong: #940b16;
+	--accent-soft: rgb(184 18 31 / 0.12);
+	--date: #b8121f;
+	--date-soft: rgb(184 18 31 / 0.12);
+	--ok: #1f7a56;
+	--ok-soft: #dbf0e6;
+	--danger: #b8121f;
+	--focus: #b8121f;
+	--btn-bg: #b8121f;
+	--btn-fg: #ffffff;
+	--btn-bg-hover: #8a0b15;
+	--btn-quiet-fg: #161010;
+	--btn-quiet-line: rgb(22 16 16 / 0.3);
+	--glass: rgb(255 252 246 / 0.88);
+	--glass-solid: rgb(255 252 246 / 0.96);
+	--glass-line: rgb(184 18 31 / 0.24);
+	--shadow-1: 0 2px 14px rgb(22 16 16 / 0.08);
+	--shadow-2: 0 18px 46px rgb(22 16 16 / 0.15);
+	--glow: 0 10px 28px rgb(184 18 31 / 0.16);
+	--body-glow-1: rgb(204 27 41 / 0.09);
+	--body-glow-2: rgb(217 159 43 / 0.08);
+	/* True bright daylight hero */
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #fffaf2, #efe0ca);
+	--hero-scrim-radial: radial-gradient(65% 58% at 50% 50%, rgb(255 251 245 / 0.9), rgb(250 243 232 / 0.78) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(255 251 245 / 0.72), rgb(250 243 232 / 0.76) 45%, rgb(250 243 232 / 0.98));
+	--hero-pool: radial-gradient(closest-side, rgb(255 251 245 / 0.92), rgb(255 251 245 / 0.55) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(255 251 245 / 0.92), rgb(250 243 232 / 0.74) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(255 251 245 / 0.72), rgb(250 243 232 / 0.78) 45%, rgb(250 243 232 / 0.98) 94%);
+	--ph-fg: #161010;
+	--hero-pill-bg: rgb(255 255 255 / 0.92);
+	--hero-pill-border: rgb(184 18 31 / 0.34);
+	--hero-kicker-fg: #9e0e1a;
+	--hero-tagline-fg: #161010;
+	--hero-text-shadow: 0 1px 12px rgb(255 255 255 / 0.95);
+	--hero-h1-shadow: drop-shadow(0 2px 14px rgb(255 250 242 / 0.95));
+	--hero-input-fg: #161010;
+	--hero-input-ph: #6e5950;
+	--marquee-bg: #b8121f;
+	--marquee-fg: #ffe596;
+	--marquee-star: #ffffff;
+	--heading-color: #a80f1c;
+	--eyebrow-color: #b8121f;
+	--eyebrow-star: #c98a18;
+	--eyebrow-glow: none;
+	--ornament-color: #b8121f;
+	--lede-color: #161010;
+	--cta-bg: linear-gradient(160deg, #c41220 0%, #8a0b15 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 24px -8px rgb(184 18 31 / 0.5);
+	--btn-primary-bg: linear-gradient(160deg, #c41220 0%, #8a0b15 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(255 255 255 / 0.85);
+	--btn-quiet-hover-bg: #ffffff;
+	--btn-quiet-fg: #161010;
+	--btn-quiet-line: rgb(184 18 31 / 0.4);
+	--lux-bg: #ffffff;
+	--lux-border: linear-gradient(160deg, rgb(184 18 31 / 0.38), rgb(201 138 24 / 0.32));
+	--input-bg: #ffffff;
+	--input-border: rgb(22 16 16 / 0.22);
+	--orb-grad: linear-gradient(160deg, #d11928, #8a0b15);
+	--orb-fg: #ffffff;
+	--tabbar-bg: rgb(255 252 246 / 0.96);
+	--ritual-bg: linear-gradient(180deg, #1b1110, #120808);
+	--ritual-card-bg: #261615;
+	--ritual-card-border: rgb(233 190 98 / 0.35);
+	--ritual-title: #ffe596;
+	--ritual-accent: #ffe596;
+	--ritual-text: #fbf6ee;
+	--ritual-muted: #d9c5b6;
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(196 18 32 / 0.25), transparent 70%), linear-gradient(180deg, #250b0e, #150507);
+	--panel-inset: #190709;
+	--panel-border: rgb(217 159 43 / 0.75);
+	--panel-inner-border: rgb(217 159 43 / 0.38);
+	--footer-bg: #17090a;
+	--footer-fg: #fbf6ee;
+	--footer-muted: #d6c3b5;
+	--footer-link: #f1e2d4;
+	--footer-head: #ffe596;
+	--yantra-1: #d11928;
+	--yantra-2: #c98a18;
+	--yantra-3: #8a0b15;
+	--yantra-glow: rgb(184 18 31 / 0.18);
+}
+
+/* ============================================================================
+ * 05 · brief-5-ember-forge — เตาเหล็กแดงเพลิง (หนองเตาเหล็ก & ดาบแสนตอ)
+ * ============================================================================ */
+:root[data-theme='brief-5-ember-forge'] {
+	--night-950: #140907;
+	--night-900: #210e0a;
+	--night-800: #301510;
+	--lacquer-600: #cc2b16;
+	--lacquer-500: #e63917;
+	--lacquer-300: #ff8c5a;
+	--gold-200: #ffeab3;
+	--gold-300: #ff9e42;
+	--gold-400: #f57c24;
+	--gold-500: #d95614;
+	--gold-text: linear-gradient(180deg, #fff0b8 0%, #ff9e42 48%, #e63917 100%);
+	--hero-gold-text: linear-gradient(180deg, #fff3c4 0%, #ff9933 48%, #e63917 100%);
+	--gold-grad: linear-gradient(120deg, #ffeab3 0%, #ff9e42 35%, #cc4212 72%, #ffb85c 100%);
+	--lacquer-grad: linear-gradient(160deg, #e63917 0%, #941908 100%);
+	--bg: #140907;
+	--bg-raised: #210e0a;
+	--bg-sunken: #2e140e;
+	--bg-tint: #301510;
+	--card-bg: #210e0a;
+	--fg: #fcf4ea;
+	--fg-muted: #d9b8a8;
+	--line: rgb(255 158 66 / 0.18);
+	--line-strong: rgb(255 158 66 / 0.4);
+	--brand: #ff9e42;
+	--brand-strong: #ffeab3;
+	--accent: #ff7b29;
+	--accent-strong: #ff9e42;
+	--accent-soft: rgb(255 123 41 / 0.16);
+	--glass: rgb(20 9 7 / 0.76);
+	--glass-solid: rgb(20 9 7 / 0.94);
+	--glass-line: rgb(255 158 66 / 0.28);
+	--body-glow-1: rgb(230 57 23 / 0.36);
+	--body-glow-2: rgb(255 158 66 / 0.1);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #6b1a0c, #140907);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(20 9 7 / 0.28), rgb(20 9 7 / 0.78) 80%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(120 28 10 / 0.42), rgb(20 9 7 / 0.22) 40%, rgb(20 9 7 / 0.94));
+	--hero-pool: radial-gradient(closest-side, rgb(20 9 7 / 0.78), rgb(20 9 7 / 0.35) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(20 9 7 / 0.92), rgb(20 9 7 / 0.38) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(110 26 10 / 0.52), rgb(20 9 7 / 0.45) 40%, rgb(20 9 7 / 0.97) 92%);
+	--hero-pill-bg: rgb(20 9 7 / 0.86);
+	--hero-kicker-fg: #ff9e42;
+	--hero-tagline-fg: #fde8d7;
+	--hero-h1-shadow: drop-shadow(0 4px 28px rgb(230 57 23 / 0.45));
+	--tile-scrim: linear-gradient(180deg, rgb(20 9 7 / 0.2) 10%, rgb(20 9 7 / 0.97) 75%);
+	--marquee-bg: #100605;
+	--marquee-fg: #ffbe78;
+	--marquee-star: #ff5733;
+	--heading-color: #ff9e42;
+	--eyebrow-color: #ff6b42;
+	--eyebrow-star: #ff9e42;
+	--eyebrow-glow: 0 0 12px rgb(255 107 66 / 0.75);
+	--ornament-color: #ff7b29;
+	--lede-color: #f5e2d3;
+	--cta-bg: linear-gradient(160deg, #e63917 0%, #991c08 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 28px -8px rgb(230 57 23 / 0.65);
+	--btn-primary-bg: linear-gradient(160deg, #e63917 0%, #991c08 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(255 158 66 / 0.14);
+	--btn-quiet-hover-bg: rgb(255 158 66 / 0.24);
+	--btn-quiet-fg: #fff3e3;
+	--btn-quiet-line: rgb(255 158 66 / 0.6);
+	--orb-grad: radial-gradient(circle at 35% 30%, #ffeab3, #ff7b29 55%, #b8290f);
+	--tabbar-bg: rgb(20 9 7 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(230 57 23 / 0.28), transparent 70%), linear-gradient(180deg, #2b120d, #160906);
+	--panel-inset: #1c0b08;
+	--panel-heading: #ff9e42;
+	--footer-bg: #100605;
+	--footer-head: #ff9e42;
+	--yantra-1: #ffeab3;
+	--yantra-2: #e63917;
+	--yantra-3: #ff9e42;
+	--yantra-glow: rgb(255 123 41 / 0.4);
+}
+
+/* ============================================================================
+ * 06 · best-1-museum-almanac — ปฏิทินศาลเจ้า & พิพิธภัณฑ์ (Almanac + หยก)
+ * ============================================================================ */
+:root[data-theme='best-1-museum-almanac'] {
+	color-scheme: light;
+	--night-950: #1c1917;
+	--night-900: #292320;
+	--night-800: #3a312c;
+	--lacquer-600: #9a241f;
+	--lacquer-500: #b83226;
+	--lacquer-300: #9a241f;
+	--gold-200: #f3e0b5;
+	--gold-300: #25614d;
+	--gold-400: #8f651e;
+	--gold-500: #755014;
+	--gold-text: linear-gradient(180deg, #9a241f 0%, #68140f 100%);
+	--hero-gold-text: linear-gradient(180deg, #1f5442 0%, #0e2e23 100%);
+	--gold-grad: linear-gradient(120deg, #2f6653 0%, #245242 55%, #1a3d31 100%);
+	--lacquer-grad: linear-gradient(160deg, #9a241f 0%, #6e1a12 100%);
+	--bg: #f3ece0;
+	--bg-raised: #fdfbf7;
+	--bg-sunken: #e7decb;
+	--bg-tint: #ece3d3;
+	--card-bg: #fdfbf7;
+	--fg: #1c1917;
+	--fg-muted: #5c534b;
+	--fg-faint: #dfd4c2;
+	--line: rgb(28 25 23 / 0.14);
+	--line-strong: rgb(47 102 83 / 0.42);
+	--brand: #245c49;
+	--brand-strong: #174032;
+	--brand-soft: rgb(36 92 73 / 0.12);
+	--accent: #245c49;
+	--accent-strong: #194536;
+	--accent-soft: rgb(36 92 73 / 0.12);
+	--date: #9a241f;
+	--date-soft: rgb(154 36 31 / 0.12);
+	--ok: #245c49;
+	--ok-soft: #dceddf;
+	--danger: #9a241f;
+	--focus: #245c49;
+	--btn-bg: #245c49;
+	--btn-fg: #ffffff;
+	--btn-bg-hover: #184234;
+	--btn-quiet-fg: #1c1917;
+	--btn-quiet-line: rgb(28 25 23 / 0.25);
+	--glass: rgb(253 251 247 / 0.88);
+	--glass-solid: rgb(253 251 247 / 0.96);
+	--glass-line: rgb(28 25 23 / 0.14);
+	--shadow-1: 0 1px 3px rgb(28 25 23 / 0.06), 0 8px 22px rgb(28 25 23 / 0.06);
+	--shadow-2: 0 16px 40px rgb(28 25 23 / 0.12);
+	--glow: 0 8px 24px rgb(47 102 83 / 0.15);
+	--body-glow-1: rgb(167 123 44 / 0.08);
+	--body-glow-2: rgb(47 102 83 / 0.07);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #faf6ee, #e5dcc9);
+	--hero-scrim-radial: radial-gradient(65% 58% at 50% 50%, rgb(243 236 224 / 0.9), rgb(243 236 224 / 0.78) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(243 236 224 / 0.74), rgb(243 236 224 / 0.78) 45%, rgb(243 236 224 / 0.98));
+	--hero-pool: radial-gradient(closest-side, rgb(253 251 247 / 0.92), rgb(253 251 247 / 0.55) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(243 236 224 / 0.92), rgb(243 236 224 / 0.75) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(243 236 224 / 0.74), rgb(243 236 224 / 0.78) 45%, rgb(243 236 224 / 0.98) 94%);
+	--ph-fg: #1c1917;
+	--hero-pill-bg: rgb(253 251 247 / 0.92);
+	--hero-pill-border: rgb(36 92 73 / 0.34);
+	--hero-kicker-fg: #1f5442;
+	--hero-tagline-fg: #292320;
+	--hero-text-shadow: 0 1px 10px rgb(255 255 255 / 0.92);
+	--hero-h1-shadow: drop-shadow(0 2px 12px rgb(255 255 255 / 0.9));
+	--hero-input-fg: #1c1917;
+	--hero-input-ph: #6e635a;
+	--marquee-bg: #1a4738;
+	--marquee-fg: #f5e5ba;
+	--marquee-star: #ffffff;
+	--heading-color: #9a241f;
+	--eyebrow-color: #245c49;
+	--eyebrow-star: #9a241f;
+	--eyebrow-glow: none;
+	--ornament-color: #8f651e;
+	--lede-color: #2c2521;
+	--cta-bg: linear-gradient(160deg, #245c49 0%, #163d30 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 24px -8px rgb(36 92 73 / 0.45);
+	--btn-primary-bg: linear-gradient(160deg, #245c49 0%, #163d30 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(253 251 247 / 0.88);
+	--btn-quiet-hover-bg: #ffffff;
+	--btn-quiet-fg: #1c1917;
+	--btn-quiet-line: rgb(36 92 73 / 0.38);
+	--lux-bg: #fdfbf7;
+	--lux-border: linear-gradient(160deg, rgb(167 123 44 / 0.48), rgb(47 102 83 / 0.25));
+	--input-bg: #ffffff;
+	--input-border: rgb(28 25 23 / 0.2);
+	--orb-grad: linear-gradient(160deg, #3c7d66, #245242);
+	--orb-fg: #ffffff;
+	--tabbar-bg: rgb(253 251 247 / 0.96);
+	--ritual-bg: linear-gradient(180deg, #e7decb, #dfd3bc);
+	--ritual-card-bg: #fdfbf7;
+	--ritual-card-border: #cbbca3;
+	--ritual-title: #9a241f;
+	--ritual-accent: #245c49;
+	--ritual-text: #1c1917;
+	--ritual-muted: #5c534b;
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(47 102 83 / 0.24), transparent 70%), linear-gradient(180deg, #21302a, #15201b);
+	--panel-inset: #192621;
+	--panel-border: rgb(198 158 78 / 0.65);
+	--panel-inner-border: rgb(198 158 78 / 0.32);
+	--footer-bg: #1c1917;
+	--footer-fg: #f4efe6;
+	--footer-muted: #c2b8aa;
+	--footer-link: #e6dfd4;
+	--footer-head: #e2be73;
+	--yantra-1: #245c49;
+	--yantra-2: #9a241f;
+	--yantra-3: #8f651e;
+	--yantra-glow: rgb(36 92 73 / 0.16);
+}
+
+/* ============================================================================
+ * 07 · best-2-siam-ivory — ราชสำนักงาช้าง & ทองคำเปลว (Luxury Editorial)
+ * ============================================================================ */
+:root[data-theme='best-2-siam-ivory'] {
+	color-scheme: light;
+	--night-950: #1e1814;
+	--night-900: #2e2620;
+	--night-800: #3d322a;
+	--lacquer-600: #8e1922;
+	--lacquer-500: #ad212c;
+	--lacquer-300: #8e1922;
+	--gold-200: #fae6ac;
+	--gold-300: #996c1b;
+	--gold-400: #875e12;
+	--gold-500: #6b490a;
+	--gold-text: linear-gradient(180deg, #b8821c 0%, #6e4808 100%);
+	--hero-gold-text: linear-gradient(180deg, #b8821c 0%, #6e4808 100%);
+	--gold-grad: linear-gradient(120deg, #cfa042 0%, #a87920 55%, #875e12 100%);
+	--lacquer-grad: linear-gradient(160deg, #9e1c26 0%, #6e1017 100%);
+	--bg: #fdfaf4;
+	--bg-raised: #ffffff;
+	--bg-sunken: #f5ede0;
+	--bg-tint: #f7f0e4;
+	--card-bg: #ffffff;
+	--fg: #1e1814;
+	--fg-muted: #665a50;
+	--fg-faint: #e8dcc8;
+	--line: rgb(182 134 44 / 0.22);
+	--line-strong: rgb(182 134 44 / 0.48);
+	--brand: #996c1b;
+	--brand-strong: #6e4808;
+	--brand-soft: rgb(182 134 44 / 0.12);
+	--accent: #8e1922;
+	--accent-strong: #6e1017;
+	--accent-soft: rgb(142 25 34 / 0.1);
+	--date: #8e1922;
+	--date-soft: rgb(142 25 34 / 0.1);
+	--ok: #2e7559;
+	--ok-soft: #dff0e8;
+	--danger: #8e1922;
+	--focus: #b6862c;
+	--btn-bg: #996c1b;
+	--btn-fg: #ffffff;
+	--btn-bg-hover: #7d5610;
+	--btn-quiet-fg: #1e1814;
+	--btn-quiet-line: rgb(182 134 44 / 0.45);
+	--glass: rgb(255 253 249 / 0.88);
+	--glass-solid: rgb(255 253 249 / 0.96);
+	--glass-line: rgb(182 134 44 / 0.25);
+	--shadow-1: 0 2px 14px rgb(31 26 22 / 0.05);
+	--shadow-2: 0 16px 44px rgb(31 26 22 / 0.12);
+	--glow: 0 8px 24px rgb(182 134 44 / 0.18);
+	--body-glow-1: rgb(182 134 44 / 0.09);
+	--body-glow-2: rgb(142 25 34 / 0.05);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #ffffff, #f3ead9);
+	--hero-scrim-radial: radial-gradient(65% 58% at 50% 50%, rgb(253 250 244 / 0.92), rgb(253 250 244 / 0.8) 82%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(253 250 244 / 0.76), rgb(253 250 244 / 0.8) 45%, rgb(253 250 244 / 0.98));
+	--hero-pool: radial-gradient(closest-side, rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.58) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(253 250 244 / 0.94), rgb(253 250 244 / 0.76) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(253 250 244 / 0.76), rgb(253 250 244 / 0.8) 45%, rgb(253 250 244 / 0.98) 94%);
+	--ph-fg: #1e1814;
+	--hero-pill-bg: rgb(255 255 255 / 0.92);
+	--hero-pill-border: rgb(182 134 44 / 0.42);
+	--hero-kicker-fg: #7d5610;
+	--hero-tagline-fg: #2e2620;
+	--hero-text-shadow: 0 1px 10px rgb(255 255 255 / 0.95);
+	--hero-h1-shadow: drop-shadow(0 2px 12px rgb(255 255 255 / 0.95));
+	--hero-input-fg: #1e1814;
+	--hero-input-ph: #736559;
+	--marquee-bg: #ffffff;
+	--marquee-fg: #8e1922;
+	--marquee-star: #b6862c;
+	--heading-color: #1e1814;
+	--eyebrow-color: #8e1922;
+	--eyebrow-star: #b6862c;
+	--eyebrow-glow: none;
+	--ornament-color: #b6862c;
+	--lede-color: #2e2620;
+	/* Jet charcoal button with champagne gold text */
+	--cta-bg: linear-gradient(160deg, #2b231e 0%, #16110e 100%);
+	--cta-fg: #f5d788;
+	--cta-shadow: 0 10px 26px -8px rgb(30 24 20 / 0.42);
+	--btn-primary-bg: linear-gradient(160deg, #2b231e 0%, #16110e 100%);
+	--btn-primary-fg: #f5d788;
+	--btn-quiet-bg: rgb(255 255 255 / 0.88);
+	--btn-quiet-hover-bg: #ffffff;
+	--btn-quiet-fg: #1e1814;
+	--btn-quiet-line: rgb(182 134 44 / 0.45);
+	--lux-bg: #ffffff;
+	--lux-border: linear-gradient(160deg, rgb(207 160 66 / 0.55), rgb(207 160 66 / 0.15));
+	--input-bg: #ffffff;
+	--input-border: rgb(31 26 22 / 0.18);
+	--orb-grad: linear-gradient(160deg, #cfa042, #996c1b);
+	--orb-fg: #ffffff;
+	--tabbar-bg: rgb(255 253 249 / 0.96);
+	--ritual-bg: linear-gradient(180deg, #f5ede0, #ecdfc9);
+	--ritual-card-bg: #ffffff;
+	--ritual-card-border: #d9c39b;
+	--ritual-title: #8e1922;
+	--ritual-accent: #996c1b;
+	--ritual-text: #1e1814;
+	--ritual-muted: #665a50;
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(182 134 44 / 0.2), transparent 70%), linear-gradient(180deg, #27201b, #181310);
+	--panel-inset: #1d1714;
+	--panel-border: rgb(207 160 66 / 0.65);
+	--panel-inner-border: rgb(207 160 66 / 0.32);
+	--footer-bg: #1d1714;
+	--footer-fg: #fdfaf4;
+	--footer-muted: #cbbba8;
+	--footer-link: #efe4d6;
+	--footer-head: #f0cb78;
+	--yantra-1: #b6862c;
+	--yantra-2: #8e1922;
+	--yantra-3: #cfa042;
+	--yantra-glow: rgb(182 134 44 / 0.18);
+}
+
+/* Light-theme Header, Ritual, Wish CTA, Tag & Button contrast rules */
+:root[data-theme='brief-4-daylight-red-gold'] .clear .pill,
+:root[data-theme='best-1-museum-almanac'] .clear .pill,
+:root[data-theme='best-2-siam-ivory'] .clear .pill,
+:root[data-theme='custom-light'] .clear .pill {
+	background: var(--glass-solid);
+	border-color: var(--line-strong);
+	color: var(--fg);
+	box-shadow: var(--shadow-1);
+}
+:root[data-theme='brief-4-daylight-red-gold'] .wish-cta .gold-text,
+:root[data-theme='best-1-museum-almanac'] .wish-cta .gold-text,
+:root[data-theme='best-2-siam-ivory'] .wish-cta .gold-text,
+:root[data-theme='brief-4-daylight-red-gold'] .wish-cta .gold-text .sw-i,
+:root[data-theme='best-1-museum-almanac'] .wish-cta .gold-text .sw-i,
+:root[data-theme='best-2-siam-ivory'] .wish-cta .gold-text .sw-i,
+:root[data-theme='brief-4-daylight-red-gold'] .hscroll .gold-text,
+:root[data-theme='best-1-museum-almanac'] .hscroll .gold-text,
+:root[data-theme='best-2-siam-ivory'] .hscroll .gold-text,
+:root[data-theme='custom-light'] .hscroll .gold-text {
+	background: linear-gradient(180deg, #fff4d2 0%, #f6d98e 48%, #e2b458 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+:root[data-theme='brief-4-daylight-red-gold'] .wish-cta .eyebrow,
+:root[data-theme='best-1-museum-almanac'] .wish-cta .eyebrow,
+:root[data-theme='best-2-siam-ivory'] .wish-cta .eyebrow {
+	color: #fae29c;
+}
+/* The visitor's own main colour fills this band, so its text follows the button text. */
+:root[data-theme^='custom'] .wish-cta .gold-text,
+:root[data-theme^='custom'] .wish-cta .gold-text .sw-i {
+	background: none;
+	color: var(--wish-fg);
+}
+:root[data-theme^='custom'] .wish-cta .eyebrow {
+	--eyebrow-star: var(--wish-fg);
+	color: var(--wish-fg);
+}
+:root[data-theme='brief-4-daylight-red-gold'] .hscroll .btn.quiet,
+:root[data-theme='best-1-museum-almanac'] .hscroll .btn.quiet,
+:root[data-theme='best-2-siam-ivory'] .hscroll .btn.quiet,
+:root[data-theme='custom-light'] .hscroll .btn.quiet,
+:root[data-theme='brief-4-daylight-red-gold'] footer .btn.quiet,
+:root[data-theme='best-1-museum-almanac'] footer .btn.quiet,
+:root[data-theme='best-2-siam-ivory'] footer .btn.quiet,
+:root[data-theme='custom-light'] footer .btn.quiet {
+	color: #fbf6ee;
+	border-color: rgb(246 216 139 / 0.55);
+	background: rgb(255 255 255 / 0.08);
+}
+:root[data-theme='brief-4-daylight-red-gold'] .tag.belief,
+:root[data-theme='best-1-museum-almanac'] .tag.belief,
+:root[data-theme='best-2-siam-ivory'] .tag.belief,
+:root[data-theme='custom-light'] .tag.belief {
+	background: #faecc8;
+	color: #6b460a;
+}
+:root[data-theme='brief-4-daylight-red-gold'] .tag.ritual,
+:root[data-theme='brief-4-daylight-red-gold'] .tag.practice,
+:root[data-theme='best-1-museum-almanac'] .tag.ritual,
+:root[data-theme='best-1-museum-almanac'] .tag.practice,
+:root[data-theme='best-2-siam-ivory'] .tag.ritual,
+:root[data-theme='custom-light'] .tag.ritual,
+:root[data-theme='best-2-siam-ivory'] .tag.practice,
+:root[data-theme='custom-light'] .tag.practice {
+	background: #fce1e3;
+	color: #820e18;
+}
+:root[data-theme='brief-4-daylight-red-gold'] .tag.history,
+:root[data-theme='best-1-museum-almanac'] .tag.history,
+:root[data-theme='best-2-siam-ivory'] .tag.history,
+:root[data-theme='custom-light'] .tag.history {
+	background: #daf0e6;
+	color: #16543c;
+}
+
+/* ============================================================================
+ * 08 · best-3-thung-kula — ทองทุ่งกุลา & ศิลาแลง (ดินเผาอีสาน–รวงข้าวทอง)
+ * ============================================================================ */
+:root[data-theme='best-3-thung-kula'] {
+	--night-950: #1c100b;
+	--night-900: #291811;
+	--night-800: #382218;
+	--lacquer-600: #b8482a;
+	--lacquer-500: #cc4e26;
+	--lacquer-300: #f08156;
+	--gold-200: #fff5c9;
+	--gold-300: #f5c458;
+	--gold-400: #eab042;
+	--gold-500: #c88624;
+	--gold-text: linear-gradient(180deg, #fff5c9 0%, #f5c458 45%, #d17428 100%);
+	--hero-gold-text: linear-gradient(180deg, #fff5c9 0%, #f2bc46 45%, #d17428 100%);
+	--gold-grad: linear-gradient(120deg, #fff5c9 0%, #f2bc46 32%, #b5681d 60%, #f5c458 85%, #c87b22 100%);
+	--lacquer-grad: linear-gradient(160deg, #cc4e26 0%, #822b12 100%);
+	--bg: #1c100b;
+	--bg-raised: #291811;
+	--bg-sunken: #362017;
+	--bg-tint: #382218;
+	--card-bg: #291811;
+	--fg: #fbf3e4;
+	--fg-muted: #d9c0ad;
+	--line: rgb(245 196 88 / 0.18);
+	--line-strong: rgb(245 196 88 / 0.4);
+	--brand: #f5c458;
+	--brand-strong: #fff5c9;
+	--accent: #f08156;
+	--accent-strong: #f5c458;
+	--accent-soft: rgb(240 129 86 / 0.16);
+	--glass: rgb(28 16 11 / 0.76);
+	--glass-solid: rgb(28 16 11 / 0.94);
+	--glass-line: rgb(245 196 88 / 0.28);
+	--body-glow-1: rgb(204 78 38 / 0.28);
+	--body-glow-2: rgb(245 196 88 / 0.1);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #5c2614, #1c100b);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(28 16 11 / 0.25), rgb(28 16 11 / 0.76) 80%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(96 38 18 / 0.4), rgb(28 16 11 / 0.22) 40%, rgb(28 16 11 / 0.94));
+	--hero-pool: radial-gradient(closest-side, rgb(28 16 11 / 0.78), rgb(28 16 11 / 0.35) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(28 16 11 / 0.92), rgb(28 16 11 / 0.38) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(88 34 16 / 0.5), rgb(28 16 11 / 0.45) 40%, rgb(28 16 11 / 0.97) 92%);
+	--hero-pill-bg: rgb(28 16 11 / 0.85);
+	--hero-kicker-fg: #f5c458;
+	--hero-tagline-fg: #f7e6d0;
+	--tile-scrim: linear-gradient(180deg, rgb(28 16 11 / 0.18) 10%, rgb(28 16 11 / 0.97) 75%);
+	--marquee-bg: #160c08;
+	--marquee-fg: #f5c458;
+	--marquee-star: #f08156;
+	--heading-color: #f5c458;
+	--eyebrow-color: #f08156;
+	--eyebrow-star: #f5c458;
+	--eyebrow-glow: 0 0 12px rgb(240 129 86 / 0.7);
+	--ornament-color: #f08156;
+	--lede-color: #f4e6d4;
+	--cta-bg: linear-gradient(160deg, #cc4e26 0%, #8c2d10 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 28px -8px rgb(204 78 38 / 0.6);
+	--btn-primary-bg: linear-gradient(160deg, #cc4e26 0%, #8c2d10 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(245 196 88 / 0.14);
+	--btn-quiet-hover-bg: rgb(245 196 88 / 0.24);
+	--btn-quiet-fg: #fff6e0;
+	--btn-quiet-line: rgb(245 196 88 / 0.6);
+	--orb-grad: radial-gradient(circle at 35% 30%, #fff5c9, #eab042 55%, #a85418);
+	--tabbar-bg: rgb(26 15 10 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(204 78 38 / 0.24), transparent 70%), linear-gradient(180deg, #301d15, #1b100b);
+	--panel-inset: #22140e;
+	--panel-heading: #f5c458;
+	--footer-bg: #150c08;
+	--footer-head: #f5c458;
+	--yantra-1: #fff5c9;
+	--yantra-2: #cc4e26;
+	--yantra-3: #f5c458;
+	--yantra-glow: rgb(240 129 86 / 0.35);
+}
+
+/* ============================================================================
+ * 09 · best-4-baisi-jade — เขียวหยกบายศรี & ทองดาวเรือง (สงบเป็นมงคล)
+ * ============================================================================ */
+:root[data-theme='best-4-baisi-jade'] {
+	--night-950: #051c16;
+	--night-900: #092b22;
+	--night-800: #0f3a2e;
+	--lacquer-600: #15825e;
+	--lacquer-500: #1ba376;
+	--lacquer-300: #7ef0c4;
+	--gold-200: #e8fff5;
+	--gold-300: #7ef0c4;
+	--gold-400: #f7d060;
+	--gold-500: #cca02a;
+	--gold-text: linear-gradient(180deg, #e8fff5 0%, #7ef0c4 52%, #3bc495 100%);
+	--hero-gold-text: linear-gradient(180deg, #e8fff5 0%, #7af0c2 48%, #f5cf64 100%);
+	--gold-grad: linear-gradient(120deg, #a6ffe0 0%, #3bc495 45%, #15825e 100%);
+	--lacquer-grad: linear-gradient(160deg, #178c65 0%, #0b4d37 100%);
+	--bg: #051c16;
+	--bg-raised: #092b22;
+	--bg-sunken: #0e382d;
+	--bg-tint: #0f3a2e;
+	--card-bg: #092b22;
+	--fg: #ebf9f3;
+	--fg-muted: #afd4c5;
+	--line: rgb(126 240 196 / 0.18);
+	--line-strong: rgb(247 208 96 / 0.42);
+	--brand: #7ef0c4;
+	--brand-strong: #e8fff5;
+	--accent: #f7d060;
+	--accent-strong: #7ef0c4;
+	--accent-soft: rgb(126 240 196 / 0.14);
+	--date: #f7d060;
+	--glass: rgb(5 28 22 / 0.76);
+	--glass-solid: rgb(5 28 22 / 0.94);
+	--glass-line: rgb(126 240 196 / 0.28);
+	--body-glow-1: rgb(27 163 118 / 0.28);
+	--body-glow-2: rgb(247 208 96 / 0.08);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #0f4f3d, #051c16);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(5 28 22 / 0.28), rgb(5 28 22 / 0.78) 80%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(12 72 54 / 0.45), rgb(5 28 22 / 0.22) 40%, rgb(5 28 22 / 0.94));
+	--hero-pool: radial-gradient(closest-side, rgb(5 28 22 / 0.78), rgb(5 28 22 / 0.35) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(5 28 22 / 0.92), rgb(5 28 22 / 0.38) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(12 72 54 / 0.5), rgb(5 28 22 / 0.45) 40%, rgb(5 28 22 / 0.97) 92%);
+	--hero-pill-bg: rgb(5 28 22 / 0.86);
+	--hero-kicker-fg: #f7d060;
+	--hero-tagline-fg: #dff5eb;
+	--hero-h1-shadow: drop-shadow(0 4px 28px rgb(126 240 196 / 0.35));
+	--tile-scrim: linear-gradient(180deg, rgb(5 28 22 / 0.2) 10%, rgb(5 28 22 / 0.97) 75%);
+	--marquee-bg: #031410;
+	--marquee-fg: #9ef5d4;
+	--marquee-star: #f7d060;
+	--heading-color: #7ef0c4;
+	--eyebrow-color: #f7d060;
+	--eyebrow-star: #7ef0c4;
+	--eyebrow-glow: 0 0 12px rgb(126 240 196 / 0.7);
+	--ornament-color: #f7d060;
+	--lede-color: #d6efe4;
+	--cta-bg: linear-gradient(160deg, #18966b 0%, #0d573e 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 28px -8px rgb(24 150 107 / 0.6);
+	--btn-primary-bg: linear-gradient(160deg, #18966b 0%, #0d573e 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(247 208 96 / 0.14);
+	--btn-quiet-hover-bg: rgb(247 208 96 / 0.24);
+	--btn-quiet-fg: #f3fff8;
+	--btn-quiet-line: rgb(247 208 96 / 0.6);
+	--orb-grad: radial-gradient(circle at 35% 30%, #e8fff5, #3bc495 55%, #0f5c41);
+	--tabbar-bg: rgb(5 24 19 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(27 163 118 / 0.26), transparent 70%), linear-gradient(180deg, #0d362b, #061d17);
+	--panel-inset: #08241d;
+	--panel-heading: #7ef0c4;
+	--footer-bg: #031410;
+	--footer-head: #f7d060;
+	--yantra-1: #d6ffee;
+	--yantra-2: #3bc495;
+	--yantra-3: #f5cf64;
+	--yantra-glow: rgb(126 240 196 / 0.35);
+}
+
+/* ============================================================================
+ * 10 · best-5-indigo-silk — ครามมัดหมี่อีสาน & ทองโบราณ (Smart Tourism)
+ * ============================================================================ */
+:root[data-theme='best-5-indigo-silk'] {
+	--night-950: #071126;
+	--night-900: #0e1c3b;
+	--night-800: #162a54;
+	--lacquer-600: #2959c4;
+	--lacquer-500: #3a70e3;
+	--lacquer-300: #8ab8ff;
+	--gold-200: #f0f7ff;
+	--gold-300: #8ab8ff;
+	--gold-400: #f2cc68;
+	--gold-500: #c89738;
+	--gold-text: linear-gradient(180deg, #f0f7ff 0%, #8ab8ff 50%, #4b82e8 100%);
+	--hero-gold-text: linear-gradient(180deg, #f0f7ff 0%, #8cbcff 48%, #f2cc68 100%);
+	--gold-grad: linear-gradient(120deg, #cce0ff 0%, #4b82e8 50%, #254ea8 100%);
+	--lacquer-grad: linear-gradient(160deg, #2d62d6 0%, #15347d 100%);
+	--bg: #071126;
+	--bg-raised: #0e1c3b;
+	--bg-sunken: #14274f;
+	--bg-tint: #162a54;
+	--card-bg: #0e1c3b;
+	--fg: #eef3fc;
+	--fg-muted: #b2c1de;
+	--line: rgb(138 184 255 / 0.18);
+	--line-strong: rgb(242 204 104 / 0.42);
+	--brand: #8ab8ff;
+	--brand-strong: #f0f7ff;
+	--accent: #f2cc68;
+	--accent-strong: #8ab8ff;
+	--accent-soft: rgb(138 184 255 / 0.15);
+	--date: #f2cc68;
+	--glass: rgb(7 17 38 / 0.76);
+	--glass-solid: rgb(7 17 38 / 0.94);
+	--glass-line: rgb(138 184 255 / 0.28);
+	--body-glow-1: rgb(58 112 227 / 0.3);
+	--body-glow-2: rgb(242 204 104 / 0.08);
+	--hero-fallback-bg: radial-gradient(80% 70% at 50% 40%, #193573, #071126);
+	--hero-scrim-radial: radial-gradient(60% 55% at 50% 50%, rgb(7 17 38 / 0.28), rgb(7 17 38 / 0.78) 80%);
+	--hero-scrim-linear: linear-gradient(180deg, rgb(22 48 108 / 0.44), rgb(7 17 38 / 0.22) 40%, rgb(7 17 38 / 0.94));
+	--hero-pool: radial-gradient(closest-side, rgb(7 17 38 / 0.78), rgb(7 17 38 / 0.35) 70%, transparent);
+	--ph-scrim-radial: radial-gradient(80% 70% at 50% 66%, rgb(7 17 38 / 0.92), rgb(7 17 38 / 0.38) 85%);
+	--ph-scrim-linear: linear-gradient(180deg, rgb(22 48 108 / 0.5), rgb(7 17 38 / 0.45) 40%, rgb(7 17 38 / 0.97) 92%);
+	--hero-pill-bg: rgb(7 17 38 / 0.86);
+	--hero-kicker-fg: #f2cc68;
+	--hero-tagline-fg: #e1ebfa;
+	--hero-h1-shadow: drop-shadow(0 4px 28px rgb(138 184 255 / 0.38));
+	--tile-scrim: linear-gradient(180deg, rgb(7 17 38 / 0.18) 10%, rgb(7 17 38 / 0.97) 75%);
+	--marquee-bg: #050c1c;
+	--marquee-fg: #b8d3ff;
+	--marquee-star: #f2cc68;
+	--heading-color: #8ab8ff;
+	--eyebrow-color: #f2cc68;
+	--eyebrow-star: #8ab8ff;
+	--eyebrow-glow: 0 0 12px rgb(138 184 255 / 0.7);
+	--ornament-color: #f2cc68;
+	--lede-color: #d6e2f7;
+	--cta-bg: linear-gradient(160deg, #2959c4 0%, #16337a 100%);
+	--cta-fg: #ffffff;
+	--cta-shadow: 0 10px 28px -8px rgb(41 89 196 / 0.65);
+	--btn-primary-bg: linear-gradient(160deg, #2959c4 0%, #16337a 100%);
+	--btn-primary-fg: #ffffff;
+	--btn-quiet-bg: rgb(242 204 104 / 0.14);
+	--btn-quiet-hover-bg: rgb(242 204 104 / 0.24);
+	--btn-quiet-fg: #f3f7ff;
+	--btn-quiet-line: rgb(242 204 104 / 0.6);
+	--orb-grad: radial-gradient(circle at 35% 30%, #f0f7ff, #5c91f2 55%, #1d4399);
+	--tabbar-bg: rgb(7 16 36 / 0.96);
+	--panel-bg: radial-gradient(120% 70% at 50% 0, rgb(58 112 227 / 0.26), transparent 70%), linear-gradient(180deg, #13254a, #0a1429);
+	--panel-inset: #0d1a36;
+	--panel-heading: #8ab8ff;
+	--footer-bg: #050c1c;
+	--footer-head: #f2cc68;
+	--yantra-1: #e0eeff;
+	--yantra-2: #5c91f2;
+	--yantra-3: #f2cc68;
+	--yantra-glow: rgb(138 184 255 / 0.38);
+}

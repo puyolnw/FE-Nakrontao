@@ -1,15 +1,13 @@
-// Illustrative stock photos (Unsplash licence) used for page banners until the community
-// supplies its own. Admins can replace the home hero in Settings; content photos are per item.
-const u = (id: string, w = 1800) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;
-
+// Curated Ban Mueang Tao & Chao Pho Si Nakhon Tao community photography uploaded through the
+// Admin backend (/api/v1/admin/upload). Admins can override the home hero in /admin/settings.
 export const photos = {
-	hero: u('photo-1758346971581-81d68e57e9b3', 2200),
-	history: u('photo-1562835156-75d18f5ef57f'),
-	guide: u('photo-1699941325571-e424dada03a5'),
-	places: u('photo-1719886392354-0d3f6315b2c4'),
-	plan: u('photo-1757059112718-badebf0d85ca'),
-	calendar: u('photo-1789971649652-ae5dfeeaa7b4'),
-	ask: u('photo-1750433835485-b1be2eacc19a'),
-	community: u('photo-1747396108528-682b02327818'),
-	survey: u('photo-1758346974564-07a164871e7d')
+	hero: '/uploads/0f8e6893c6bb13cfd5e0a853fa3a7e88.jpg',
+	history: '/uploads/c97e10164577a3dc95bff73cc8217b0b.jpg',
+	guide: '/uploads/9d4dd0e212c0259b7ec22192d0aaf72f.jpg',
+	places: '/uploads/386420e5481c0fc029314f3f85367b82.jpg',
+	plan: '/uploads/29867031ea1320ef7b94cdfc8085b5e7.jpg',
+	calendar: '/uploads/821b4812e4fd7f7ca9e485eeeadcc87d.jpg',
+	ask: '/uploads/09607a55f722a5ab3a6df0d4186de387.jpg',
+	community: '/uploads/372b04d821b465cc4c409384913aa14c.jpg',
+	survey: '/uploads/e7034f8746c81858194df2371075e7d4.jpg'
 };

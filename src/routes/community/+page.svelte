@@ -2,20 +2,40 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Store from '@lucide/svelte/icons/store';
 	import Truck from '@lucide/svelte/icons/truck';
+	import { page } from '$app/state';
 	import { photos } from '#lib/photos.ts';
 	import PageHead from '#lib/components/PageHead.svelte';
-	import { t, tr, fmtDate } from '#lib/i18n.svelte.ts';
+	import { i18n, t, tr, fmtDate } from '#lib/i18n.svelte.ts';
 	import { resource } from '#lib/resource.svelte.ts';
 	import { site } from '#lib/settings.svelte.ts';
-	import { paragraphs, safeUrl, youtubeId } from '#lib/util.ts';
+	import { paragraphs, pickLang, plainExcerpt, safeUrl, langVideo } from '#lib/util.ts';
 	import { iconFor, kindLabel, priceText, sellerCount } from '#lib/shop.ts';
 	import Status from '#lib/components/Status.svelte';
+	import LangVideo from '#lib/components/LangVideo.svelte';
+	import RichProse from '#lib/components/RichProse.svelte';
+	import Lightbox, { type LightboxItem } from '#lib/components/Lightbox.svelte';
 	import type { I18n, News, Shop } from '#lib/types.ts';
 
 	const shops = resource<Shop[]>(() => '/api/v1/shops');
 	const news = resource<News[]>(() => '/api/v1/news');
-	let openNews = $state<number | null>(null);
+	// ?news=ID opens that item; the layout scrolls to it.
+	const linkedNews = Number(page.url.searchParams.get('news')) || null;
+	let openNews = $state<number | null>(linkedNews);
 	let kind = $state<string>('');
+	let lbItems = $state<LightboxItem[]>([]);
+	let lbIdx = $state<number | null>(null);
+	function showNewsPhotos(n: News, startUrl?: string) {
+		const map = new Map<string, LightboxItem>();
+		const cov = safeUrl(n.cover_url);
+		if (cov) map.set(cov, { url: cov, caption: tr(n.title) });
+		for (const g of n.images ?? []) {
+			const u = safeUrl(g);
+			if (u && !map.has(u)) map.set(u, { url: u, caption: tr(n.title) });
+		}
+		lbItems = [...map.values()];
+		const idx = startUrl ? lbItems.findIndex((x) => x.url === startUrl) : 0;
+		lbIdx = idx >= 0 ? idx : 0;
+	}
 
 	const L = (v: I18n) => tr(v);
 	const kinds = $derived([...new Set((shops.data ?? []).map((s) => s.kind))]);
@@ -35,7 +55,7 @@
 				{/each}
 			</div>
 		{/if}
-		<Status loading={shops.loading} error={shops.error} empty={shops.data?.length === 0} />
+		<Status loading={shops.loading} error={shops.error} code={shops.code} retry={shops.reload} empty={shops.data?.length === 0} />
 
 		<ul class="prods">
 			{#each list as s (s.id)}
@@ -56,7 +76,7 @@
 							<h3>{tr(s.name)}</h3>
 							{#if priceText(s)}<p class="price">{priceText(s)}</p>{/if}
 							{#if tr(s.products)}<p class="what">{tr(s.products)}</p>{/if}
-							<p class="desc">{tr(s.description)}</p>
+							<p class="desc">{plainExcerpt(tr(s.description))}</p>
 							<div class="foot">
 								{#if n}
 									<span class="sellers"><span class="dot on"></span>{n} {L({ th: 'ผู้ขาย', zh: '位卖家', en: n > 1 ? 'sellers' : 'seller' })}</span>
@@ -80,7 +100,7 @@
 					<p>{L({ th: 'ลงข้อมูลบนแพลตฟอร์มได้ฟรี ให้นักท่องเที่ยวไทยและจีนติดต่อซื้อได้โดยตรง', zh: '可免费登记，让中泰游客直接联系购买。', en: 'List it here for free so Thai and Chinese visitors can reach you directly.' })}</p>
 				</div>
 				{#if site.value.site?.contact}
-					<p class="join-contact">{site.value.site.contact}</p>
+					<p class="join-contact">{pickLang(site.value.site.contact, i18n.lang)}</p>
 				{:else}
 					<a class="btn quiet" href="/about">{L({ th: 'ติดต่อโครงการ', zh: '联系项目组', en: 'Contact the project' })}</a>
 				{/if}
@@ -90,23 +110,41 @@
 
 	<section class="news">
 		<div class="section-head"><div><p class="eyebrow">{t('nav.community')}</p><h2>{t('community.news')}</h2></div></div>
-		<Status loading={news.loading} error={news.error} empty={news.data?.length === 0} />
+		<Status loading={news.loading} error={news.error} code={news.code} retry={news.reload} empty={news.data?.length === 0} />
 		<ul class="ledger newslist">
 			{#each news.data ?? [] as n (n.id)}
-				<li>
+				<li id="news-{n.id}">
 					<button class="nrow" aria-expanded={openNews === n.id} onclick={() => (openNews = openNews === n.id ? null : n.id)}>
-						{#if n.published_at}<span class="badge"><b>{new Date(n.published_at).getDate()}</b>{fmtDate(n.published_at, { month: 'short' })}</span>{/if}
+						{#if safeUrl(n.cover_url)}
+							<span class="nthumb"><img src={safeUrl(n.cover_url)} alt="" loading="lazy" /></span>
+						{:else if n.published_at}
+							<span class="badge"><b>{new Date(n.published_at).getDate()}</b>{fmtDate(n.published_at, { month: 'short' })}</span>
+						{/if}
 						<span class="ntext">
+							{#if n.published_at}<span class="ndate">{fmtDate(n.published_at)}</span>{/if}
 							<span class="title">{tr(n.title)}</span>
-							{#if paragraphs(tr(n.body))[0]}<span class="excerpt">{paragraphs(tr(n.body))[0]}</span>{/if}
+							{#if plainExcerpt(tr(n.body))}<span class="excerpt">{plainExcerpt(tr(n.body))}</span>{/if}
 						</span>
 					</button>
 					{#if openNews === n.id}
 						<div class="nbody">
-							{#if safeUrl(n.cover_url)}<img src={safeUrl(n.cover_url)} alt="" loading="lazy" />{/if}
-							{#each paragraphs(tr(n.body)) as p, i (i)}<p>{p}</p>{/each}
-							{#if youtubeId(n.video_url)}
-								<iframe class="yt" src="https://www.youtube-nocookie.com/embed/{youtubeId(n.video_url)}" title={tr(n.title)} loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation" allowfullscreen></iframe>
+							{#if safeUrl(n.cover_url)}
+								<button type="button" class="ncover-btn" onclick={() => showNewsPhotos(n, safeUrl(n.cover_url) ?? undefined)}>
+									<img src={safeUrl(n.cover_url)} alt={tr(n.title)} loading="lazy" />
+								</button>
+							{/if}
+							<RichProse text={tr(n.body)} onPhotoClick={(url) => showNewsPhotos(n, url)} />
+							{#if (n.images ?? []).map(safeUrl).filter(Boolean).length > 0}
+								<div class="ngal">
+									{#each (n.images ?? []).map(safeUrl).filter((u): u is string => Boolean(u)) as g, gi (g + gi)}
+										<button type="button" class="ngal-item" onclick={() => showNewsPhotos(n, g)}>
+											<img src={g} alt="{tr(n.title)} {gi + 1}" loading="lazy" />
+										</button>
+									{/each}
+								</div>
+							{/if}
+							{#if langVideo(n, i18n.lang).url}
+								<div class="yt"><LangVideo of={n} title={tr(n.title)} poster={safeUrl(n.cover_url)} /></div>
 							{/if}
 						</div>
 					{/if}
@@ -115,6 +153,7 @@
 		</ul>
 	</section>
 </div>
+<Lightbox items={lbItems} bind:index={lbIdx} />
 
 <style>
 	/* ---------- Shops & products ---------- */
@@ -355,6 +394,7 @@
 	}
 	.newslist {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
 	@media (min-width: 1100px) {
@@ -364,6 +404,9 @@
 		}
 	}
 	.newslist > li {
+		min-width: 0;
+		overflow-wrap: anywhere;
+		scroll-margin-top: 140px; /* clear the floating header */
 		border: 0;
 		border-radius: var(--radius-l);
 		background: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 50%), var(--bg-raised);
@@ -427,15 +470,70 @@
 	}
 	.nbody {
 		padding-bottom: var(--space-4);
+		display: grid;
+		gap: var(--space-3);
 	}
-	.nbody img {
-		max-height: 360px;
+	.nthumb {
+		flex: none;
+		width: 88px;
+		height: 66px;
+		border-radius: 12px;
+		overflow: hidden;
+		background: var(--bg-sunken);
+		border: 1px solid var(--line);
+	}
+	.nthumb img {
+		width: 100%;
+		height: 100%;
 		object-fit: cover;
-		margin-bottom: var(--space-3);
+		display: block;
+	}
+	.ndate {
+		font-size: var(--text-caption);
+		color: var(--accent-strong);
+		font-weight: 600;
+	}
+	.ncover-btn {
+		all: unset;
+		cursor: zoom-in;
+		border-radius: 12px;
+		overflow: hidden;
+		border: 1px solid var(--line);
+	}
+	.ncover-btn img {
+		width: 100%;
+		max-height: 420px;
+		object-fit: cover;
+		display: block;
+	}
+	.ngal {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		gap: var(--space-2);
+	}
+	.ngal-item {
+		all: unset;
+		aspect-ratio: 4 / 3;
+		border-radius: 10px;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		cursor: zoom-in;
+	}
+	.ngal-item img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
 	}
 	.yt {
 		width: 100%;
 		aspect-ratio: 16 / 9;
+	}
+	.yt :global(video),
+	.yt :global(iframe) {
+		display: block;
+		width: 100%;
+		height: 100%;
 		border: 0;
 	}
 </style>

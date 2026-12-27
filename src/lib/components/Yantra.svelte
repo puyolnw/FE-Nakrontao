@@ -45,14 +45,14 @@
 <svg bind:this={svg} class="yantra" viewBox="-210 -210 420 420" style:width={size} aria-hidden="true">
 	<defs>
 		<linearGradient id="{uid}-g" x1="0" y1="0" x2="1" y2="1">
-			<stop offset="0" stop-color="#fff1c2" />
-			<stop offset="0.45" stop-color="#d4a341" />
-			<stop offset="1" stop-color="#f6d88b" />
+			<stop offset="0" style="stop-color: var(--yantra-1, #fff1c2)" />
+			<stop offset="0.45" style="stop-color: var(--yantra-2, #d4a341)" />
+			<stop offset="1" style="stop-color: var(--yantra-3, #f6d88b)" />
 		</linearGradient>
 		<radialGradient id="{uid}-core">
-			<stop offset="0" stop-color="#fff6d6" />
-			<stop offset="0.45" stop-color="#f1c66a" />
-			<stop offset="1" stop-color="#b8862f" stop-opacity="0" />
+			<stop offset="0" style="stop-color: var(--yantra-1, #fff6d6)" />
+			<stop offset="0.45" style="stop-color: var(--yantra-3, #f1c66a)" />
+			<stop offset="1" style="stop-color: var(--yantra-2, #b8862f)" stop-opacity="0" />
 		</radialGradient>
 		<path id="{uid}-ring" d="M0,-168 a168,168 0 1,1 0,336 a168,168 0 1,1 0,-336" />
 	</defs>
@@ -134,7 +134,7 @@
 		max-width: 100%;
 		height: auto;
 		overflow: visible;
-		filter: drop-shadow(0 0 16px rgb(233 190 98 / 0.35));
+		filter: drop-shadow(0 0 16px var(--yantra-glow, rgb(233 190 98 / 0.35)));
 	}
 	/* Every layer is drawn around user-space (0,0), the wheel's centre: rotate about exactly
 	   that point. (fill-box would use each layer's bounding box, which is off-centre for
