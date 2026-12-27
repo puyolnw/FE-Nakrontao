@@ -360,7 +360,7 @@
 </dialog>
 
 <style>
-	/* The form of a Chinese wall calendar in the colours of the chosen site theme. */
+	/* The form of a Chinese wall calendar in the colours of the site theme. */
 	.layout {
 		--serif: 'Noto Serif SC', 'Songti SC', SimSun, serif;
 		display: grid;

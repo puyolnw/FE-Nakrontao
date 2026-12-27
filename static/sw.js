@@ -7,7 +7,7 @@ const SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 const offline = () =>
 	new Response(
 		'<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>เชื่อมต่อไม่ได้</title>' +
-			'<body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:#120406;color:#f3e3c0;font:17px/1.7 sans-serif">' +
+			'<body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:#660a12;color:#f3e3c0;font:17px/1.7 sans-serif">' +
 			'<h1 style="margin:0;color:#e9be62">เชื่อมต่อไม่ได้</h1><p style="margin:0">ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่<br>请检查网络后重试 · Check your connection and try again</p>' +
 			'<a href="" style="color:#e9be62">ลองใหม่ · 重试 · Retry</a></body></html>',
 		{ status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
