@@ -13,7 +13,10 @@ export interface Knowledge {
 	reviewer: string;
 	status: 'draft' | 'review' | 'published';
 	cover_url: string;
+	images: string[];
 	video_url: string;
+	video_url_zh?: string;
+	video_url_en?: string;
 	sort: number;
 	updated_at: string;
 }
@@ -26,10 +29,10 @@ export interface Place {
 	description: I18n;
 	lat: number;
 	lon: number;
-	open_hours: string;
+	open_hours: I18n;
 	visit_minutes: number;
-	fee: string;
-	contact: string;
+	fee: I18n;
+	contact: I18n;
 	tags: string[];
 	images: string[];
 	source: string;
@@ -45,6 +48,14 @@ export interface Route {
 	published: boolean;
 }
 
+/** Result of POST /api/v1/plan. */
+export interface PlanResult {
+	stops: PlanStop[];
+	total_minutes: number;
+	missing: string[]; // chosen interests that no published place serves
+	no_time: string[]; // chosen interests whose places do not fit the time budget
+}
+
 export interface EventItem {
 	id: number;
 	title: I18n;
@@ -52,9 +63,13 @@ export interface EventItem {
 	preparation: I18n;
 	starts_at: string;
 	ends_at: string;
+	date_status: 'confirmed' | 'estimated' | 'pending';
+	all_day: boolean; // no clock time announced
+	cancelled: boolean; // still shown on its old date, marked as cancelled
+	lunar: I18n;
 	place_id: number | null;
 	cover_url: string;
-	contact: string;
+	contact: I18n;
 	source: string;
 	published: boolean;
 }
@@ -67,7 +82,7 @@ export interface Shop {
 	description: I18n;
 	lat: number | null;
 	lon: number | null;
-	contact: string;
+	contact: I18n;
 	link: string;
 	images: string[];
 	published: boolean;
@@ -87,7 +102,7 @@ export interface Seller {
 	phone: string;
 	line: string;
 	wechat: string;
-	hours: string;
+	hours: I18n | null;
 	lat: number | null;
 	lon: number | null;
 	note: I18n | null;
@@ -98,7 +113,10 @@ export interface News {
 	title: I18n;
 	body: I18n;
 	cover_url: string;
+	images: string[];
 	video_url: string;
+	video_url_zh?: string;
+	video_url_en?: string;
 	is_banner: boolean;
 	published_at: string | null;
 }
@@ -109,13 +127,19 @@ export interface Citation {
 	kind: string;
 	title: string;
 	source: string;
+	/** Page on this site that holds the source. */
+	url?: string;
 }
 
 export interface ChatAnswer {
 	id: number;
 	answer: string;
 	citations: Citation[];
+	/** An article to read next, sent when no article was cited. */
+	related?: Citation[];
 	refused: boolean;
+	/** Written from general knowledge, without any verified source document. */
+	general?: boolean;
 	latency_ms: number;
 	/** Follow-up questions the visitor can tap to ask next. */
 	suggestions?: string[];
@@ -124,7 +148,7 @@ export interface ChatAnswer {
 }
 
 export interface PlanStop {
-	place: { id: number; category: string; name: I18n; lat: number; lon: number; visit_minutes: number };
+	place: { id: number; category: string; name: I18n; lat: number; lon: number; visit_minutes: number; images?: string[]; open_hours?: I18n };
 	travel_minutes: number;
 	arrive_at_minute: number;
 	reasons: string[];
@@ -139,7 +163,7 @@ export interface User {
 }
 
 export interface SiteSettings {
-	site?: { name?: I18n; tagline?: I18n; contact?: string; survey_url?: string; hero_url?: string };
+	site?: { name?: I18n; tagline?: I18n; contact?: string; survey_url?: string; hero_url?: string; logo_url?: string };
 	privacy?: I18n;
 	consent?: I18n;
 }
@@ -151,4 +175,5 @@ export interface Pin {
 	href?: string;
 	kind?: 'sacred' | 'other' | 'me' | 'stop';
 	n?: number;
+	top?: boolean; // drawn above its neighbours
 }

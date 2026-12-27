@@ -24,6 +24,9 @@ const csp = [
 	`script-src 'self' ${hashes}`
 ].join('; ');
 
+// Addresses the app has a page for; anything else still gets the app, which draws "not found", but with status 404.
+const known = '^/(|index\\.html|(about|articles|ask|calendar|settings|community|guide|history|places|plan|visit|wish)(/.*)?|admin(/(login|users|settings|audit|account|c/.*))?)/?$';
+
 const caddyfile = `{
 	admin off
 	auto_https off
@@ -31,7 +34,13 @@ const caddyfile = `{
 
 :{$PORT:8080} {
 	encode zstd gzip
-	request_body {
+	# Videos may be 500 MB (see maxVideoUpload in the API); everything else stays small.
+	@video path /api/v1/admin/upload-video
+	request_body @video {
+		max_size 520MB
+	}
+	@notvideo not path /api/v1/admin/upload-video
+	request_body @notvideo {
 		max_size 10MB
 	}
 	header {
@@ -63,8 +72,20 @@ const caddyfile = `{
 		@sw path /sw.js
 		header @sw Cache-Control no-cache
 		header Content-Security-Policy "${csp}"
-		try_files {path} /index.html
-		file_server
+		@unknown {
+			not file
+			not path_regexp ${known}
+		}
+		handle @unknown {
+			rewrite * /index.html
+			file_server {
+				status 404
+			}
+		}
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
 	}
 }
 `;

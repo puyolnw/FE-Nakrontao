@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { api, ApiError } from '#lib/api.ts';
+	import { thaiError } from '#lib/admin/errors.ts';
+	import Status from '#lib/components/Status.svelte';
 	import { session } from '#lib/admin/session.svelte.ts';
 
 	interface Run {
@@ -38,18 +41,44 @@
 	];
 
 	let runs = $state<Run[]>([]);
-	let qCount = $state(0);
+	let questions = $state<{ id: number; code: string; lang: string; question: string }[]>([]);
+	const qCount = $derived(questions.length);
+	let loadCode = $state<number | null>(null);
+	let loading = $state(true);
 	let mode = $state('hybrid');
 	let k = $state(5);
 	let note = $state('');
 	let withAnswers = $state(false);
 	let msg = $state('');
+	let msgErr = $state(false);
+	let importMsg = $state('');
+	let importErr = $state(false);
+	let graded = $state<Record<number, string>>({});
+	let detail = $state<HTMLElement>();
 	let selected = $state<Run | null>(null);
 	let results = $state<Result[]>([]);
 
 	async function load() {
-		runs = await api.get<Run[]>('/api/v1/admin/eval/runs');
-		qCount = (await api.get<unknown[]>('/api/v1/admin/eval/questions')).length;
+		try {
+			[runs, questions] = await Promise.all([api.get<Run[]>('/api/v1/admin/eval/runs'), api.get<typeof questions>('/api/v1/admin/eval/questions')]);
+			loadCode = null;
+		} catch (e) {
+			loadCode = e instanceof ApiError ? e.status : 500;
+		} finally {
+			loading = false;
+		}
+	}
+	async function removeQuestion(q: { id: number; code: string }) {
+		if (!confirm(`ลบคำถาม ${q.code} ถาวร? ผลทดสอบเดิมของข้อนี้จะถูกลบด้วย`)) return;
+		try {
+			await api.del(`/api/v1/admin/eval/questions/${q.id}`);
+			importErr = false;
+			importMsg = `ลบคำถาม ${q.code} แล้ว`;
+			await load();
+		} catch (e) {
+			importErr = true;
+			importMsg = e instanceof ApiError ? e.message : 'ลบไม่สำเร็จ';
+		}
 	}
 	$effect(() => {
 		load().catch(() => {});
@@ -58,20 +87,29 @@
 	});
 
 	async function importCsv(e: Event & { currentTarget: HTMLInputElement }) {
-		const f = e.currentTarget.files?.[0];
+		const input = e.currentTarget;
+		const f = input.files?.[0];
 		if (!f) return;
-		msg = '';
+		importMsg = '';
 		try {
-			const res = await fetch('/api/v1/admin/eval/questions/import', {
-				method: 'POST',
-				headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'text/csv' },
-				body: await f.text()
-			});
-			const d = await res.json();
-			msg = res.ok ? `นำเข้า ${d.imported} ข้อ` : d.message;
+			// The file is sent as it is: the server recognises Thai files saved by older Excel.
+			const send = (q: string) =>
+				fetch(`/api/v1/admin/eval/questions/import${q}`, { method: 'POST', headers: { 'X-Requested-With': 'fetch', 'Content-Type': 'text/csv' }, body: f });
+			let res = await send('');
+			let d = await res.json().catch(() => ({}));
+			if (d.error === 'would_replace') {
+				if (!confirm(`มีคำถามรหัสซ้ำกับที่มีอยู่ ${parseInt(d.message)} ข้อ ต้องการเขียนทับหรือไม่`)) return;
+				res = await send('?replace=1');
+				d = await res.json().catch(() => ({}));
+			}
+			importErr = !res.ok;
+			importMsg = res.ok ? `นำเข้า ${d.imported} ข้อแล้ว${d.replaced ? ` (เขียนทับ ${d.replaced} ข้อ)` : ''}` : `นำเข้าไม่สำเร็จ: ${d.message ? thaiError(d.message, '') : 'ระบบขัดข้อง'}`;
 			load();
+		} catch {
+			importErr = true;
+			importMsg = 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง';
 		} finally {
-			e.currentTarget.value = '';
+			input.value = '';
 		}
 	}
 
@@ -81,20 +119,42 @@
 		if (withAnswers && !confirm('การสร้างคำตอบจะเรียก LLM API ทุกข้อ (มีค่าใช้จ่าย) ดำเนินการต่อ?')) return;
 		try {
 			await api.post('/api/v1/admin/eval/runs', { mode, k, note, with_answers: withAnswers });
+			msgErr = false;
+			msg = 'เริ่มการทดลองแล้ว ผลจะขึ้นในตารางด้านล่าง';
 			load();
 		} catch (e) {
+			msgErr = true;
 			msg = e instanceof ApiError ? e.message : 'เริ่มไม่สำเร็จ';
 		}
 	}
 
 	async function open(r: Run) {
 		selected = r;
-		results = await api.get<Result[]>(`/api/v1/admin/eval/runs/${r.id}`);
+		results = [];
+		try {
+			results = await api.get<Result[]>(`/api/v1/admin/eval/runs/${r.id}`);
+		} catch (e) {
+			selected = null;
+			msgErr = true;
+			msg = e instanceof ApiError ? e.message : 'โหลดผลไม่สำเร็จ';
+			return;
+		}
+		graded = {};
+		await tick();
+		detail?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	}
 
 	async function grade(r: Result) {
-		if (!r.expert_correct || !r.expert_faithful) return;
-		await api.put(`/api/v1/admin/eval/results/${r.id}`, { correct: r.expert_correct, faithful: r.expert_faithful, note: r.expert_note });
+		if (!r.expert_correct || !r.expert_faithful) {
+			graded[r.id] = 'กรอกคะแนนให้ครบทั้งสองช่อง (1–5)';
+			return;
+		}
+		try {
+			await api.put(`/api/v1/admin/eval/results/${r.id}`, { correct: r.expert_correct, faithful: r.expert_faithful, note: r.expert_note });
+			graded[r.id] = 'บันทึกคะแนนแล้ว ✓';
+		} catch (e) {
+			graded[r.id] = e instanceof ApiError ? e.message : 'บันทึกไม่สำเร็จ';
+		}
 	}
 	const f3 = (x: number | null) => (x === null ? '—' : x.toFixed(3));
 </script>
@@ -105,10 +165,24 @@
 	(R6–R7) · ส่งออก CSV (R8)
 </p>
 
+<Status {loading} error={loadCode === null ? null : 'error'} code={loadCode ?? 500} retry={load} />
+
 <section>
 	<h2>1. ชุดคำถามทดสอบ ({qCount} ข้อ)</h2>
 	<p class="small">นำเข้า CSV ตามชีต AI_Test_Set: <code>test_id, lang, question, reference_answer, relevant_doc_ids, category, difficulty, reviewer</code> (หลาย doc คั่นด้วย ;)</p>
 	<input type="file" accept=".csv,text/csv" onchange={importCsv} />
+	{#if importMsg}<p class={importErr ? 'error' : 'notice small'} role="status">{importMsg}</p>{/if}
+	{#if questions.length}
+		<details class="qs">
+			<summary>ดูคำถามทั้งหมด</summary>
+			<p class="small muted">แก้คำถาม: แก้ในไฟล์ CSV โดยใช้รหัสเดิม แล้วนำเข้าใหม่</p>
+			<ul>
+				{#each questions as q (q.id)}
+					<li><span><strong>{q.code}</strong> <span class="tag">{q.lang}</span> {q.question}</span><button type="button" class="btn danger small" onclick={() => removeQuestion(q)}>ลบ</button></li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
 </section>
 
 <section>
@@ -121,7 +195,7 @@
 		<button class="btn" disabled={session.user?.role !== 'admin'}>เริ่ม</button>
 	</form>
 	{#if session.user?.role !== 'admin'}<p class="small muted">เฉพาะผู้ดูแลระบบเริ่มการทดลองได้</p>{/if}
-	{#if msg}<p class="notice small">{msg}</p>{/if}
+	{#if msg}<p class={msgErr ? 'error' : 'notice small'} role="status">{msg}</p>{/if}
 </section>
 
 <section>
@@ -133,9 +207,9 @@
 			<tbody>
 				{#each runs as r (r.id)}
 					<tr>
-						<td>{r.id}</td><td>{r.mode}</td><td class="num-cell">{r.k}</td><td class="num-cell">{r.n}</td>
-						<td class="num-cell">{f3(r.recall_at_k)}</td><td class="num-cell">{f3(r.mrr)}</td>
-						<td>{r.status}</td><td class="small">{r.note}</td>
+						<td data-label="#">{r.id}</td><td>{r.mode}</td><td class="num-cell" data-label="K">{r.k}</td><td class="num-cell" data-label="n">{r.n}</td>
+						<td class="num-cell" data-label="Recall@K">{f3(r.recall_at_k)}</td><td class="num-cell" data-label="MRR">{f3(r.mrr)}</td>
+						<td>{{ done: 'เสร็จแล้ว', running: 'กำลังทำ', failed: 'ไม่สำเร็จ' }[r.status] ?? r.status}</td><td class="small">{r.note}</td>
 						<td><button class="btn quiet small" onclick={() => open(r)}>ดู</button></td>
 					</tr>
 				{/each}
@@ -145,8 +219,9 @@
 </section>
 
 {#if selected}
-	<section>
+	<section bind:this={detail}>
 		<h2>รายละเอียดรอบ #{selected.id} · {selected.mode}</h2>
+		{#if !results.length}<p class="muted">รอบนี้ไม่มีผลรายข้อเก็บไว้</p>{/if}
 		{#each results as r (r.id)}
 			<article class="res">
 				<p><strong>{r.code}</strong> <span class="tag">{r.lang}</span> {r.question}</p>
@@ -158,6 +233,7 @@
 					<label class="field">Faithful 1–5<input type="number" min="1" max="5" bind:value={r.expert_faithful} /></label>
 					<label class="field note">หมายเหตุ<input bind:value={r.expert_note} maxlength="2000" /></label>
 					<button class="btn quiet small" onclick={() => grade(r)}>บันทึกคะแนน</button>
+					{#if graded[r.id]}<span class="small" role="status">{graded[r.id]}</span>{/if}
 				</div>
 			</article>
 		{/each}
@@ -165,6 +241,27 @@
 {/if}
 
 <style>
+	.qs summary {
+		min-height: 44px;
+		padding: 10px 0;
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.qs ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		max-height: 420px;
+		overflow-y: auto;
+	}
+	.qs li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 8px 0;
+		border-top: 1px solid var(--line);
+	}
 	h1 {
 		font-size: var(--text-h3);
 	}
@@ -209,5 +306,53 @@
 	code {
 		font-family: var(--font-mono);
 		font-size: var(--text-caption);
+	}
+	@media (max-width: 720px) {
+		code {
+			overflow-wrap: anywhere;
+		}
+		input[type='file'] {
+			width: 100%;
+			box-sizing: border-box;
+		}
+		.scroll table,
+		.scroll tbody {
+			display: grid;
+			gap: 10px;
+		}
+		.scroll thead {
+			display: none;
+		}
+		.scroll tr {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 4px 16px;
+			padding: 12px;
+			border: 1px solid #e5e7eb;
+			border-radius: 12px;
+			background: #ffffff;
+		}
+		.scroll td {
+			padding: 0;
+			border: 0 !important;
+		}
+		.scroll td[data-label]::before {
+			content: attr(data-label) ' ';
+			color: #6b7280;
+		}
+		.scroll td:last-child {
+			flex: 1 0 100%;
+		}
+		section :global(.btn) {
+			min-height: 44px;
+			justify-content: center;
+		}
+		.scroll td :global(.btn) {
+			width: 100%;
+		}
+		.grade .note {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

@@ -23,8 +23,14 @@
 		width: 38vmin;
 		height: 38vmin;
 		border-radius: 50%;
-		background: radial-gradient(circle, rgb(251 246 238 / 0.16), transparent 65%);
-		filter: blur(30px);
+		background: radial-gradient(
+			circle,
+			rgb(251 246 238 / 0.14) 0%,
+			rgb(251 246 238 / 0.08) 32%,
+			rgb(251 246 238 / 0.02) 58%,
+			transparent 74%
+		);
+		will-change: transform, opacity;
 		animation: rise calc(14s + var(--i) * 3s) ease-in infinite;
 		animation-delay: calc(var(--i) * -4s);
 	}

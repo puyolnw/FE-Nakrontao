@@ -4,7 +4,7 @@
 	import { api, ApiError } from '#lib/api.ts';
 	import { paragraphs } from '#lib/util.ts';
 	import { chat, closeChat, openChat } from '#lib/chat.svelte.ts';
-	import type { ChatAnswer } from '#lib/types.ts';
+	import type { ChatAnswer, Citation } from '#lib/types.ts';
 
 	// Floating visitor assistant, mounted once in the layout so the conversation survives navigation.
 
@@ -39,6 +39,13 @@
 		log?.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
 	}
 
+	/** A long answer is read from its beginning, so bring the question to the top instead of the last line. */
+	async function scrollToAnswer() {
+		await tick();
+		const asked = [...(log?.querySelectorAll<HTMLElement>('.msg.user') ?? [])].at(-1);
+		if (log && asked) log.scrollTo({ top: log.scrollTop + asked.getBoundingClientRect().top - log.getBoundingClientRect().top - 12, behavior: 'smooth' });
+	}
+
 	async function send(text = q) {
 		const question = text.trim();
 		if (question.length < 2 || busy) return;
@@ -54,7 +61,7 @@
 			turns[idx].error = e instanceof ApiError && e.status === 429 ? t('ask.limit') : e instanceof ApiError ? e.message : t('common.error');
 		} finally {
 			busy = false;
-			scrollDown();
+			scrollToAnswer();
 		}
 	}
 
@@ -81,7 +88,7 @@
 		const a = turns[i].a;
 		if (!a) return;
 		try {
-			await navigator.clipboard.writeText(a.answer);
+			await navigator.clipboard.writeText(stripCodes(a.answer));
 			turns[i].copied = true;
 			setTimeout(() => (turns[i].copied = false), 1600);
 		} catch {
@@ -107,8 +114,16 @@
 	}
 
 	const examples = $derived([t('ask.ex1'), t('ask.ex2'), t('ask.ex3')]);
+	// Strip internal KB/FAQ citation codes (e.g. [K-001], [FAQ-2]) from public-facing answers.
+	const stripCodes = (s: string) =>
+		s
+			.replace(/\s*[\[\【]\s*(?:K|P|FAQ|DOC)[-_ ]?\d+(?:\s*[,;]\s*(?:K|P|FAQ|DOC)[-_ ]?\d+)*\s*[\]\】]/gi, '')
+			.replace(/[ \t]{2,}/g, ' ')
+			.trim();
+
 	// Citation links are built from doc codes only; the model's text never becomes a link (threat A3).
-	const uniqueCites = (a: ChatAnswer) => [...new Map(a.citations.map((c) => [c.doc_code, c])).values()];
+	const uniqueCites = (list: Citation[]) => [...new Map(list.map((c) => [c.url ?? c.doc_code, c])).values()];
+	const sitePath = (u?: string) => (u && /^\/(articles|places|community)\/\d+$|^\/calendar#e\d+$/.test(u) ? u : null);
 
 	const icons = {
 		book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Zm0 16a2 2 0 0 1 2-2h13',
@@ -130,7 +145,7 @@
 	// never come from model output.
 	type Section = { href: string; label: Key; icon: keyof typeof icons };
 	const S: Record<string, Section> = {
-		history: { href: '/history', label: 'ask.goHistory', icon: 'book' },
+		history: { href: '/articles', label: 'ask.goHistory', icon: 'book' },
 		guide: { href: '/guide', label: 'ask.goGuide', icon: 'flame' },
 		places: { href: '/places', label: 'ask.goPlaces', icon: 'pin' },
 		plan: { href: '/plan', label: 'ask.goPlan', icon: 'route' },
@@ -150,6 +165,20 @@
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && chat.open && closeChat()} />
+
+{#snippet sources(label: string, list: Citation[])}
+	<div class="cites">
+		<span class="cites-label">{label}</span>
+		{#each uniqueCites(list) as c (c.url ?? c.doc_code)}
+			{@const href = sitePath(c.url)}
+			{#if href}
+				<a class="cite" {href} onclick={follow}>{c.title}{#if c.kind === 'belief'} · <em>{tx('kind.belief')}</em>{/if}</a>
+			{:else}
+				<span class="cite">{c.title}</span>
+			{/if}
+		{/each}
+	</div>
+{/snippet}
 
 {#snippet icon(d: string, size = 18)}
 	<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path {d} /></svg>
@@ -199,14 +228,14 @@
 						<div class="body">
 							{#if turn.a}
 								<div class="prose" class:refused={turn.a.refused}>
-									{#each paragraphs(turn.a.answer) as p, j (j)}<p>{p}</p>{/each}
+									{#each paragraphs(stripCodes(turn.a.answer)) as p, j (j)}<p>{p}</p>{/each}
 								</div>
+								{#if turn.a.general}
+									<div class="cites"><span class="cite general">{t('ask.general')}</span></div>
+								{/if}
 								{#if !turn.a.refused && turn.a.citations.length}
-									<div class="cites">
-										{#each uniqueCites(turn.a) as c (c.doc_code)}
-											<span class="cite" title={c.source}><b>{c.doc_code}</b> {c.title}{#if c.kind === 'belief'} · <em>{tx('kind.belief')}</em>{/if}</span>
-										{/each}
-									</div>
+									{@render sources(t('ask.sources'), turn.a.citations)}
+									{#if turn.a.related?.length}{@render sources(t('ask.readMore'), turn.a.related)}{/if}
 								{/if}
 								<div class="tools">
 									<button class="tool" onclick={() => copy(i)} aria-label={t('ask.copy')} title={t('ask.copy')}>
@@ -535,10 +564,22 @@
 		background: var(--soft);
 		border: 1px solid var(--line);
 	}
-	.cite b {
-		font-family: var(--font-mono);
-		font-weight: 500;
-		color: var(--accent);
+	a.cite {
+		color: var(--accent-strong);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	a.cite:hover {
+		border-color: var(--accent);
+	}
+	.cites-label {
+		align-self: center;
+		font-size: 0.74rem;
+		color: var(--fg-muted);
+	}
+	.cite.general {
+		border-style: dashed;
+		color: var(--fg-muted);
 	}
 	.tools {
 		display: flex;

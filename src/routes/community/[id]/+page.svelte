@@ -13,19 +13,22 @@
 	import Truck from '@lucide/svelte/icons/truck';
 	import Clock from '@lucide/svelte/icons/clock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Maximize2 from '@lucide/svelte/icons/maximize-2';
 	import { i18n, t, tr } from '#lib/i18n.svelte.ts';
 	import { resource } from '#lib/resource.svelte.ts';
 	import { site } from '#lib/settings.svelte.ts';
-	import { directionsUrl, haversineKm, paragraphs, safeUrl, share } from '#lib/util.ts';
+	import { directionsUrl, haversineKm, parseRichBlocks, pickLang, safeUrl, share, trackEvent } from '#lib/util.ts';
 	import { iconFor, kindLabel, priceText } from '#lib/shop.ts';
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import MapView from '#lib/components/MapView.svelte';
+	import RichProse from '#lib/components/RichProse.svelte';
+	import Lightbox, { type LightboxItem } from '#lib/components/Lightbox.svelte';
 	import type { I18n, Pin, Place, Seller, Shop } from '#lib/types.ts';
 
 	const L = (v: I18n) => tr(v);
 	const id = $derived(/^\d+$/.test(page.params.id ?? '') ? page.params.id : null);
-	const shop = resource<Shop>(() => (id ? `/api/v1/shops/${id}` : null));
+	const shop = resource<Shop>(() => `/api/v1/shops/${id ?? 0}`);
 	const all = resource<Shop[]>(() => '/api/v1/shops');
 	const places = resource<Place[]>(() => '/api/v1/places');
 
@@ -33,17 +36,48 @@
 	const imgs = $derived((shop.data?.images ?? []).map(safeUrl).filter((u): u is string => !!u));
 	let shown = $state(0);
 	const current = $derived(imgs[Math.min(shown, imgs.length - 1)]);
+	let lbIndex = $state<number | null>(null);
+	const lbItems = $derived.by<LightboxItem[]>(() => {
+		const s = shop.data;
+		if (!s) return [];
+		const list: LightboxItem[] = imgs.map((url, idx) => ({
+			url,
+			caption: `${tr(s.name)} (${idx + 1}/${imgs.length})`
+		}));
+		const seen = new Set(imgs);
+		for (const raw of [tr(s.description), tr(s.story)]) {
+			for (const b of parseRichBlocks(raw)) {
+				if (b.type === 'photo' && !seen.has(b.url)) {
+					seen.add(b.url);
+					list.push({ url: b.url, caption: b.caption || tr(s.name) });
+				}
+			}
+		}
+		return list;
+	});
+	function openLb(url: string) {
+		const idx = lbItems.findIndex((it) => it.url === url);
+		if (idx >= 0) lbIndex = idx;
+	}
 	const stock = (u: string | undefined) => !!u && /images\.unsplash\.com/.test(u);
 
+	/** The first real phone number in free text; empty when it only holds a LINE name or a page name. */
+	const phoneIn = (text: string) => /(?:\+66|0)[\d\s().-]{7,14}\d/.exec(text)?.[0].trim() ?? '';
 	// Sellers; a row filled only with the older single contact/location fields counts as one seller.
 	const sellers = $derived.by((): Seller[] => {
 		const s = shop.data;
 		if (!s) return [];
-		if (s.sellers?.length) return s.sellers;
-		if (s.contact || (s.lat !== null && s.lon !== null))
-			return [{ name: tr(s.name), village: '', phone: s.contact, line: '', wechat: '', hours: '', lat: s.lat, lon: s.lon, note: null }];
+		if (s.sellers?.length) return s.sellers.map((v) => ({ ...v, name: pickLang(v.name, i18n.lang) }));
+		if (tr(s.contact) || (s.lat !== null && s.lon !== null))
+			return [{ name: tr(s.name), village: '', phone: phoneIn(tr(s.contact)), line: '', wechat: '', hours: null, lat: s.lat, lon: s.lon, note: null }];
 		return [];
 	});
+	// Promise contact only when a seller can actually be called or messaged.
+	const sellersLabel = $derived(
+		sellers.some((v) => v.phone || v.line || v.wechat)
+			? L({ th: 'ติดต่อผู้ขาย', zh: '联系卖家', en: 'Contact a seller' })
+			: L({ th: 'ดูผู้ขาย', zh: '查看卖家', en: 'See sellers' })
+	);
 	const km = (sl: Seller) => (shrine && sl.lat !== null && sl.lon !== null ? haversineKm(shrine.lat, shrine.lon, sl.lat, sl.lon) : null);
 	const pins = $derived.by((): Pin[] => {
 		const out: Pin[] = sellers.filter((sl) => sl.lat !== null && sl.lon !== null).map((sl) => ({ lat: sl.lat!, lon: sl.lon!, label: sl.name, kind: 'other' }));
@@ -51,6 +85,21 @@
 		return out;
 	});
 	const others = $derived((all.data ?? []).filter((x) => String(x.id) !== id).slice(0, 3));
+
+	let sellerQuery = $state('');
+	let showAllSellers = $state(false);
+	const filteredSellers = $derived.by(() => {
+		const q = sellerQuery.trim().toLowerCase();
+		if (!q) return sellers;
+		return sellers.filter((sl) =>
+			`${sl.name} ${sl.village ?? ''} ${tr(sl.note)}`.toLowerCase().includes(q)
+		);
+	});
+	const visibleSellers = $derived(
+		showAllSellers || sellerQuery.trim() || filteredSellers.length <= 4
+			? filteredSellers
+			: filteredSellers.slice(0, 4)
+	);
 
 	// Anonymous count of contact clicks, shown on the admin dashboard with page views.
 	function track(kind: string) {
@@ -86,7 +135,7 @@
 		const qr = qrcode(0, 'M');
 		qr.addData(location.href);
 		qr.make();
-		return qr.createDataURL(6, 2);
+		return qr.createDataURL(32, 4);
 	});
 	const toSellers = () => document.getElementById('sellers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 </script>
@@ -96,7 +145,7 @@
 	{@const Icon = iconFor(s)}
 	<PageHead section={L(kindLabel[s.kind] ?? kindLabel.shop)} title={tr(s.name)} lead={tr(s.products)} photo={imgs[0] ?? ''}>
 		<div class="hero-actions">
-			{#if sellers.length}<button class="btn accent" onclick={toSellers}><Store size={18} /> {L({ th: 'ติดต่อผู้ขาย', zh: '联系卖家', en: 'Contact a seller' })}</button>{/if}
+			{#if sellers.length}<button class="btn accent" onclick={toSellers}><Store size={18} /> {sellersLabel}</button>{/if}
 			<button class="icon-btn" onclick={onShare} aria-label={t('common.share')} title={t('common.share')}><Share2 size={20} /></button>
 			<button class="icon-btn" onclick={() => (qrOpen = !qrOpen)} aria-expanded={qrOpen} aria-label="QR" title="QR"><QrCode size={20} /></button>
 		</div>
@@ -118,7 +167,10 @@
 			<div class="left">
 				<figure class="main">
 					{#if current}
-						<img src={current} alt={tr(s.name)} />
+						<button type="button" class="main-zoom" onclick={() => openLb(current)} aria-label="{tr(s.name)}">
+							<img src={current} alt={tr(s.name)} />
+							<span class="zoom-pill" aria-hidden="true"><Maximize2 size={15} /></span>
+						</button>
 						{#if stock(current)}<figcaption>{t('photo.illustrative')}</figcaption>{/if}
 					{:else}
 						<div class="motif" aria-hidden="true"><span class="ring"><Icon size={56} strokeWidth={1.3} /></span></div>
@@ -133,7 +185,7 @@
 				{/if}
 			</div>
 
-			<!-- Right: facts, story, sellers -->
+			<!-- Right: facts, description, how to buy -->
 			<div class="right">
 				<div class="facts">
 					<div>
@@ -142,7 +194,7 @@
 					</div>
 					<div>
 						<span>{L({ th: 'ผู้ขาย', zh: '卖家', en: 'Sellers' })}</span>
-						<strong>{sellers.length ? `${sellers.length} ${L({ th: 'ราย', zh: '位', en: '' })}` : L({ th: 'รอข้อมูล', zh: '待补充', en: 'Coming soon' })}</strong>
+						<strong>{sellers.length ? `${sellers.length} ${{ th: 'ราย', zh: '位', en: '' }[i18n.lang]}` : L({ th: 'รอข้อมูล', zh: '待补充', en: 'Coming soon' })}</strong>
 					</div>
 					<div>
 						<span>{L({ th: 'การส่ง', zh: '邮寄', en: 'Shipping' })}</span>
@@ -150,24 +202,58 @@
 					</div>
 				</div>
 
-				{#each paragraphs(tr(s.description)) as p, i (i)}<p class="lede">{p}</p>{/each}
-
-				{#if tr(s.story)}
-					<blockquote class="story">
-						<p class="eyebrow">{L({ th: 'เรื่องเล่าจากผู้ผลิต', zh: '匠人的故事', en: 'From the maker' })}</p>
-						{#each paragraphs(tr(s.story)) as p, i (i)}<p>{p}</p>{/each}
-					</blockquote>
+				{#if tr(s.products) || safeUrl(s.link) || tr(s.contact)}
+					<ul class="extra">
+						{#if tr(s.products)}<li><b>{L({ th: 'สินค้า/บริการ', zh: '产品与服务', en: 'Products' })}</b> {tr(s.products)}</li>{/if}
+						{#if tr(s.contact)}<li><b>{L({ th: 'ติดต่อ', zh: '联系', en: 'Contact' })}</b> {tr(s.contact)}</li>{/if}
+						{#if safeUrl(s.link)}<li><a href={safeUrl(s.link)} target="_blank" rel="noopener noreferrer nofollow">{L({ th: 'เปิดเว็บหรือเพจของร้าน', zh: '打开店铺网页', en: 'Visit the shop page' })}</a></li>{/if}
+					</ul>
 				{/if}
+
+				<div class="prod-prose">
+					<RichProse text={tr(s.description)} onPhotoClick={openLb} />
+				</div>
 
 				{#if tr(s.how_to_buy)}
-					<h2 class="h">{L({ th: 'วิธีซื้อ', zh: '购买方式', en: 'How to buy' })}</h2>
-					{#each paragraphs(tr(s.how_to_buy)) as p, i (i)}<p>{p}</p>{/each}
+					<div class="buy-card">
+						<h2 class="h buy-h">{L({ th: 'วิธีซื้อ', zh: '购买方式', en: 'How to buy' })}</h2>
+						<RichProse text={tr(s.how_to_buy)} onPhotoClick={openLb} />
+					</div>
 				{/if}
+			</div>
+		</div>
 
-				<h2 class="h" id="sellers">{L({ th: 'ซื้อได้จาก', zh: '购买地点', en: 'Buy from' })}{#if sellers.length} <small>({sellers.length})</small>{/if}</h2>
-				{#if sellers.length}
+		{#if tr(s.story)}
+			<section class="story">
+				<p class="eyebrow">{L({ th: 'เรื่องเล่าจากผู้ผลิต', zh: '匠人的故事', en: 'From the maker' })}</p>
+				<RichProse text={tr(s.story)} onPhotoClick={openLb} />
+			</section>
+		{/if}
+
+		<section class="makers-band" id="sellers">
+			<div class="makers-head">
+				<div>
+					<h2 class="h">{L({ th: 'ผู้ผลิตและจุดจำหน่ายในชุมชน', zh: '社区匠人与购买地点', en: 'Community makers & sellers' })}{#if sellers.length} <small>({sellers.length})</small>{/if}</h2>
+					{#if s.ships}<p class="shipnote"><Truck size={16} /> {L({ th: 'สินค้านี้ส่งทางไปรษณีย์ได้ สอบถามค่าส่งกับผู้ขาย', zh: '此商品可邮寄，运费请咨询卖家', en: 'This can be posted. Ask the seller about delivery.' })}</p>{/if}
+				</div>
+				{#if sellers.length >= 5}
+					<label class="seller-search">
+						<span class="sr-only">{L({ th: 'ค้นหาผู้ขาย', zh: '搜索卖家', en: 'Filter sellers' })}</span>
+						<input
+							type="search"
+							bind:value={sellerQuery}
+							placeholder={L({ th: 'ค้นหาชื่อผู้ผลิต / หมู่บ้าน...', zh: '搜索匠人或村落...', en: 'Filter by maker or village...' })}
+						/>
+					</label>
+				{/if}
+			</div>
+
+			{#if sellers.length}
+				{#if filteredSellers.length === 0}
+					<p class="small muted">{L({ th: 'ไม่พบผู้ผลิตที่ตรงกับคำค้น', zh: '未找到匹配的卖家', en: 'No matching makers found.' })}</p>
+				{:else}
 					<ul class="sellers">
-						{#each sellers as sl, i (i)}
+						{#each visibleSellers as sl, i (i)}
 							{@const d = km(sl)}
 							<li>
 								<div class="who">
@@ -175,42 +261,52 @@
 									<div>
 										<strong>{sl.name}</strong>
 										<p class="meta">
-											{#if sl.village}<span><MapPin size={14} /> {L({ th: 'หมู่', zh: '村组', en: 'Moo' })} {sl.village}</span>{/if}
+											{#if sl.village}<span><MapPin size={14} /> {Number.parseInt(sl.village) ? `${L({ th: 'หมู่', zh: '村组', en: 'Moo' })} ` : ''}{pickLang(sl.village, i18n.lang)}</span>{/if}
 											{#if d !== null}<span>{d.toFixed(1)} {t('place.km')} {L({ th: 'จากศาล', zh: '距神祠', en: 'from the shrine' })}</span>{/if}
-											{#if sl.hours}<span><Clock size={14} /> {sl.hours}</span>{/if}
+											{#if tr(sl.hours)}<span><Clock size={14} /> {tr(sl.hours)}</span>{/if}
 										</p>
 										{#if tr(sl.note)}<p class="snote">{tr(sl.note)}</p>{/if}
 									</div>
 								</div>
-								<div class="acts">
-									{#if sl.phone}<a class="btn accent small" href="tel:{tel(sl.phone)}" onclick={() => track('call')}><Phone size={16} /> {L({ th: 'โทร', zh: '电话', en: 'Call' })}</a>{/if}
-									{#if sl.line}<a class="btn quiet small" href={lineUrl(sl.line)} target="_blank" rel="noopener noreferrer nofollow" onclick={() => track('line')}><MessageCircle size={16} /> LINE</a>{/if}
-									{#if sl.wechat}<button class="btn quiet small" onclick={() => copyWechat(sl.wechat)}><Copy size={16} /> WeChat</button>{/if}
-									{#if sl.lat !== null && sl.lon !== null}<a class="btn quiet small" href={directionsUrl(sl.lat, sl.lon, 'walking')} target="_blank" rel="noopener noreferrer" onclick={() => track('directions')}><Footprints size={16} /> {t('place.walk')}</a>{/if}
-								</div>
+								{#if sl.phone || sl.line || sl.wechat || (sl.lat !== null && sl.lon !== null)}
+									<div class="acts">
+										{#if sl.phone}<a class="btn accent small" href="tel:{tel(sl.phone)}" onclick={() => track('call')}><Phone size={16} /> {L({ th: 'โทร', zh: '电话', en: 'Call' })}</a>{/if}
+										{#if sl.line}<a class="btn quiet small" href={lineUrl(sl.line)} target="_blank" rel="noopener noreferrer nofollow" onclick={() => track('line')}><MessageCircle size={16} /> LINE</a>{/if}
+										{#if sl.wechat}<button class="btn quiet small" onclick={() => copyWechat(sl.wechat)}><Copy size={16} /> WeChat</button>{/if}
+										{#if sl.lat !== null && sl.lon !== null}<a class="btn quiet small" href={directionsUrl(sl.lat, sl.lon, 'walking')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', sl.name, i18n.lang)}><Footprints size={16} /> {t('place.walk')}</a>{/if}
+									</div>
+								{/if}
 							</li>
 						{/each}
 					</ul>
-				{:else}
-					<div class="empty">
-						<span class="dot" aria-hidden="true"></span>
-						<div>
-							<strong>{L({ th: 'กำลังรวบรวมรายชื่อผู้ขายจากชุมชน', zh: '正在向社区收集卖家信息', en: 'We are collecting sellers from the village' })}</strong>
-							<p>{L({ th: 'ถ้าคุณผลิตหรือขายสินค้านี้ในบ้านเมืองเตา ลงข้อมูลบนแพลตฟอร์มได้ฟรี', zh: '如果您在孟涛村制作或销售此产品，可免费登记。', en: 'If you make or sell this in Ban Mueang Tao, you can be listed for free.' })}</p>
-							{#if site.value.site?.contact}<p class="contact">{site.value.site.contact}</p>{:else}<a class="btn quiet small" href="/about">{L({ th: 'ติดต่อโครงการ', zh: '联系项目组', en: 'Contact the project' })}</a>{/if}
+					{#if filteredSellers.length > 4 && !sellerQuery.trim()}
+						<div class="sellers-more">
+							<button type="button" class="btn quiet small" onclick={() => (showAllSellers = !showAllSellers)}>
+								{showAllSellers
+									? L({ th: 'ย่อรายชื่อผู้ผลิต', zh: '收起卖家列表', en: 'Show fewer makers' })
+									: L({ th: `ดูผู้ผลิตทั้งหมด (${filteredSellers.length} ราย)`, zh: `查看全部 ${filteredSellers.length} 位匠人`, en: `Show all ${filteredSellers.length} makers` })}
+							</button>
 						</div>
-					</div>
+					{/if}
 				{/if}
-				{#if s.ships}<p class="shipnote"><Truck size={16} /> {L({ th: 'สินค้านี้ส่งทางไปรษณีย์ได้ สอบถามค่าส่งกับผู้ขาย', zh: '此商品可邮寄，运费请咨询卖家', en: 'This can be posted. Ask the seller about delivery.' })}</p>{/if}
-			</div>
+			{:else}
+				<div class="empty">
+					<span class="dot" aria-hidden="true"></span>
+					<div>
+						<strong>{L({ th: 'กำลังรวบรวมรายชื่อผู้ขายจากชุมชน', zh: '正在向社区收集卖家信息', en: 'We are collecting sellers from the village' })}</strong>
+						<p>{L({ th: 'ถ้าคุณผลิตหรือขายสินค้านี้ในบ้านเมืองเตา ลงข้อมูลบนแพลตฟอร์มได้ฟรี', zh: '如果您在孟涛村制作或销售此产品，可免费登记。', en: 'If you make or sell this in Ban Mueang Tao, you can be listed for free.' })}</p>
+						{#if site.value.site?.contact}<p class="contact">{pickLang(site.value.site.contact, i18n.lang)}</p>{:else}<a class="btn quiet small" href="/about">{L({ th: 'ติดต่อโครงการ', zh: '联系项目组', en: 'Contact the project' })}</a>{/if}
+					</div>
+				</div>
+			{/if}
 
 			{#if pins.length}
 				<div class="mapwrap">
-					<h2 class="h">{L({ th: 'ที่ตั้งผู้ขาย', zh: '卖家位置', en: 'Where to buy' })}</h2>
+					<h3 class="h map-h">{L({ th: 'แผนที่จุดจำหน่าย', zh: '购买位置地图', en: 'Location map' })}</h3>
 					<MapView {pins} height="300px" />
 				</div>
 			{/if}
-		</div>
+		</section>
 
 		{#if others.length}
 			<section class="others">
@@ -231,19 +327,25 @@
 		{/if}
 	</div>
 
-	{#if sellers.length}
-		<div class="bar">
-			<button class="btn accent" onclick={toSellers}><Store size={18} /> {L({ th: 'ติดต่อผู้ขาย', zh: '联系卖家', en: 'Contact a seller' })} ({sellers.length})</button>
-			<button class="icon-btn" onclick={onShare} aria-label={t('common.share')}><Share2 size={20} /></button>
-		</div>
-	{/if}
+	<Lightbox items={lbItems} bind:index={lbIndex} />
 {:else}
-	<div class="wrap page"><Status loading={shop.loading} error={shop.error} /></div>
+	<Status loading={shop.loading} error={shop.error} code={shop.code} retry={shop.reload} full />
 {/if}
 
 <style>
 	.detail {
 		padding-bottom: var(--space-8);
+	}
+	.extra {
+		list-style: none;
+		margin: var(--space-4) 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+	.extra a {
+		color: var(--accent);
+		text-decoration: underline;
 	}
 	.back a {
 		display: inline-flex;
@@ -285,26 +387,16 @@
 	.grid2 {
 		display: grid;
 		gap: var(--space-6);
+		align-items: start;
 	}
-	/* Phones: photos, details, sellers, then map. Wide: photos and map left, details right. */
 	@media (min-width: 960px) {
 		.grid2 {
-			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			grid-template-areas: 'left right' 'map right';
-			grid-template-rows: auto 1fr;
-			align-items: start;
+			grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+			gap: var(--space-7);
 		}
 		.left {
-			grid-area: left;
-		}
-		.right {
-			grid-area: right;
-		}
-		.mapwrap {
-			grid-area: map;
-		}
-		.mapwrap .h {
-			margin-top: 0;
+			position: sticky;
+			top: 96px;
 		}
 	}
 	.main {
@@ -316,10 +408,37 @@
 		background: var(--bg-sunken);
 		box-shadow: inset 0 0 0 1px var(--line);
 	}
-	.main img {
+	.main-zoom {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: zoom-in;
+	}
+	.main-zoom img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform 520ms var(--ease-out);
+	}
+	.main-zoom:hover img {
+		transform: scale(1.03);
+	}
+	.zoom-pill {
+		position: absolute;
+		right: 12px;
+		bottom: 12px;
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 99px;
+		background: rgb(16 7 7 / 0.72);
+		color: #fff6e6;
+		border: 1px solid rgb(241 198 106 / 0.45);
 	}
 	.main figcaption {
 		position: absolute;
@@ -412,33 +531,91 @@
 		font-size: var(--text-small);
 		color: var(--gold-300);
 	}
-	.lede {
-		font-size: var(--text-lead);
-		line-height: 1.7;
+	.prod-prose {
+		margin: var(--space-3) 0;
+	}
+	.buy-card {
+		margin-top: var(--space-5);
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius-l);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+	}
+	.buy-h {
+		margin-top: 0;
 	}
 	.story {
-		margin: var(--space-5) 0;
-		padding: var(--space-2) 0 var(--space-2) var(--space-5);
+		margin: var(--space-7) 0 var(--space-6);
+		padding: var(--space-5) var(--space-6);
+		border-radius: var(--radius-l);
 		border-left: 3px solid var(--gold-400);
-		color: var(--fg-muted);
+		background: var(--bg-raised);
+		box-shadow: inset 0 0 0 1px var(--line);
+		color: var(--fg);
 	}
 	.story .eyebrow {
 		margin-bottom: var(--space-2);
+	}
+	.makers-band {
+		margin-top: var(--space-7);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.makers-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+	.makers-head .h {
+		margin: 0;
+	}
+	.seller-search input {
+		min-width: 240px;
+		padding: 8px 14px;
+		border-radius: var(--radius-pill);
+		border: 1px solid var(--line-strong);
+		background: var(--bg-sunken);
+		color: var(--fg);
+		font-size: var(--text-small);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
 	}
 	.sellers {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 		gap: var(--space-3);
 	}
 	.sellers > li {
-		display: grid;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
 		gap: var(--space-3);
 		padding: var(--space-4);
 		border-radius: var(--radius-l);
 		background: var(--bg-raised);
 		box-shadow: inset 0 0 0 1px var(--line);
+	}
+	.sellers-more {
+		margin-top: var(--space-4);
+		display: flex;
+		justify-content: center;
+	}
+	.mapwrap {
+		margin-top: var(--space-5);
+	}
+	.map-h {
+		margin: 0 0 var(--space-3);
 	}
 	.who {
 		display: grid;
@@ -562,25 +739,7 @@
 		display: block;
 		color: var(--fg-muted);
 	}
-	/* Contact bar on phones, above the tab bar. */
-	.bar {
-		display: none;
-	}
 	@media (max-width: 759px) {
-		.bar {
-			position: fixed;
-			left: var(--space-3);
-			right: var(--space-3);
-			bottom: calc(76px + env(safe-area-inset-bottom));
-			z-index: 30;
-			display: grid;
-			grid-template-columns: 1fr auto;
-			gap: var(--space-2);
-			padding: var(--space-2);
-			border-radius: var(--radius-l);
-			background: var(--glass-solid);
-			box-shadow: var(--shadow-2);
-		}
 		.facts {
 			grid-template-columns: 1fr 1fr 1fr;
 		}

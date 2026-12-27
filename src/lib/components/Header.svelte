@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { i18n, setLang, t, tr, type Key } from '#lib/i18n.svelte.ts';
-	import { site } from '#lib/settings.svelte.ts';
+	import { logo, site } from '#lib/settings.svelte.ts';
 	import { chrome } from '#lib/chrome.svelte.ts';
 	import type { Lang } from '#lib/types.ts';
 
@@ -14,7 +14,7 @@
 	const links: { href: string; key: Key }[] = [
 		{ href: '/visit', key: 'nav.visit' },
 		{ href: '/wish', key: 'nav.wish' },
-		{ href: '/history', key: 'nav.history' },
+		{ href: '/articles', key: 'nav.history' },
 		{ href: '/places', key: 'nav.places' },
 		{ href: '/calendar', key: 'nav.calendar' }
 	];
@@ -22,7 +22,8 @@
 		{ href: '/guide', key: 'nav.guide' },
 		{ href: '/plan', key: 'nav.plan' },
 		{ href: '/community', key: 'nav.community' },
-		{ href: '/about', key: 'nav.about' }
+		{ href: '/about', key: 'nav.about' },
+		{ href: '/settings', key: 'nav.settings' }
 	];
 	const tabs = [
 		{ href: '/', key: 'nav.home' as Key, icon: House, owns: ['/'] },
@@ -37,6 +38,7 @@
 		{ code: 'en', label: 'EN' }
 	];
 
+	let burger = $state<HTMLButtonElement>();
 	let open = $state(false);
 	let scrolled = $state(false);
 	let hidden = $state(false);
@@ -61,15 +63,31 @@
 	});
 	$effect(() => {
 		document.documentElement.style.overflow = open ? 'hidden' : '';
+		document.documentElement.classList.toggle('menu-open', open);
 	});
+	function onKey(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		if (open) {
+			open = false;
+			burger?.focus();
+		} else if (moreEl?.open) {
+			moreEl.open = false;
+			moreEl.querySelector('summary')?.focus();
+		}
+	}
+	function onOutside(e: PointerEvent) {
+		if (moreEl?.open && !moreEl.contains(e.target as Node)) moreEl.open = false;
+	}
 	const clear = $derived(chrome.overPhoto > 0 && !scrolled && !open);
 	const current = (href: string) => (href === '/' ? page.url.pathname === '/' : page.url.pathname === href || page.url.pathname.startsWith(href + '/'));
 </script>
 
+<svelte:window onkeydown={onKey} onpointerdown={onOutside} />
+
 <header class:clear class:hidden={hidden && !open} class:open>
 	<div class="pill">
 		<a class="brand" href="/">
-			<img src="/icon.svg" alt="" width="34" height="34" />
+			<img src={logo()} alt="" width="34" height="34" style="object-fit:contain" />
 			<strong>{tr(site.value.site?.name) || 'เจ้าพ่อศรีนครเตา'}</strong>
 		</a>
 		<nav class="main" aria-label={t('a11y.mainNav')}>
@@ -90,7 +108,7 @@
 				<button class:on={i18n.lang === l.code} aria-pressed={i18n.lang === l.code} onclick={() => setLang(l.code)}>{l.label}</button>
 			{/each}
 		</div>
-		<button class="burger" aria-expanded={open} aria-controls="overlay-nav" aria-label={t('nav.menu')} onclick={() => (open = !open)}>
+		<button class="burger" bind:this={burger} aria-expanded={open} aria-controls="overlay-nav" aria-label={t('nav.menu')} onclick={() => (open = !open)}>
 			<span></span><span></span>
 		</button>
 	</div>
@@ -197,7 +215,7 @@
 		color: inherit;
 	}
 	nav a[aria-current='page'] {
-		color: var(--gold-300);
+		color: var(--accent-strong);
 	}
 	nav a[aria-current='page']::after {
 		content: '';
@@ -228,17 +246,17 @@
 		cursor: pointer;
 	}
 	.lang button.on {
-		background: rgb(241 198 106 / 0.16);
-		color: var(--gold-300);
-		box-shadow: inset 0 0 0 1px rgb(241 198 106 / 0.45);
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
 	}
 	.burger {
 		display: none;
 		width: 44px;
 		height: 44px;
-		border: 1px solid rgb(241 198 106 / 0.45);
+		border: 1px solid var(--line-strong);
 		border-radius: 50%;
-		background: rgb(241 198 106 / 0.1);
+		background: var(--accent-soft);
 		cursor: pointer;
 		position: relative;
 	}
@@ -247,7 +265,7 @@
 		left: 14px;
 		right: 14px;
 		height: 2px;
-		background: var(--gold-300);
+		background: var(--accent-strong);
 		transition: transform 400ms var(--ease-out);
 	}
 	.burger span:first-child {
@@ -269,8 +287,9 @@
 		z-index: 999;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
-		padding: 100px var(--space-5) var(--space-6);
+		justify-content: safe center;
+		overflow-y: auto;
+		padding: 84px var(--space-5) var(--space-5);
 		clip-path: circle(0% at calc(100% - 40px) 40px);
 		transition: clip-path 450ms var(--ease-out);
 		pointer-events: none;
@@ -319,9 +338,9 @@
 		margin-top: var(--space-6);
 	}
 	.olang button.on {
-		background: rgb(241 198 106 / 0.16);
-		color: var(--gold-300);
-		box-shadow: inset 0 0 0 1px rgb(241 198 106 / 0.45);
+		background: var(--accent-soft);
+		color: var(--accent-strong);
+		box-shadow: inset 0 0 0 1px var(--line-strong);
 	}
 
 	.more {
@@ -350,7 +369,10 @@
 		top: calc(100% + 8px);
 		right: 0;
 		display: grid;
-		min-width: 220px;
+		gap: 2px;
+		min-width: 0;
+		width: max-content;
+		max-width: calc(100vw - 32px);
 		padding: 6px;
 		border-radius: var(--radius-l);
 		background: var(--bg-raised);
@@ -360,7 +382,14 @@
 	}
 	.menu a {
 		border-radius: 12px;
-		padding: 10px 14px;
+		padding: 9px 16px;
+		min-height: 40px;
+		white-space: nowrap;
+		transition: background-color 160ms ease, color 160ms ease;
+	}
+	.menu a:hover {
+		background: var(--accent-soft);
+		color: var(--accent-strong);
 	}
 	nav a {
 		min-height: 44px;
@@ -381,8 +410,8 @@
 			grid-template-columns: repeat(3, 1fr);
 			gap: 0;
 			padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-			background: rgb(20 5 8 / 0.96);
-			border-top: 1px solid rgb(241 198 106 / 0.25);
+			background: var(--tabbar-bg);
+			border-top: 1px solid var(--line-strong);
 		}
 		.tabbar a {
 			flex-direction: column;
@@ -395,8 +424,8 @@
 			color: var(--fg-muted);
 		}
 		.tabbar a[aria-current='page'] {
-			color: var(--gold-300);
-			background: color-mix(in srgb, var(--gold-300) 12%, transparent);
+			color: var(--accent-strong);
+			background: var(--accent-soft);
 		}
 		.tabbar a[href='/wish']::before {
 			content: none;
@@ -409,7 +438,7 @@
 			bottom: calc(12px + env(safe-area-inset-bottom));
 			translate: -50% 0;
 			width: min(480px, calc(100% - 24px));
-			border: 1px solid rgb(241 198 106 / 0.3);
+			border: 1px solid var(--line-strong);
 			border-radius: 999px;
 			padding: 6px;
 			box-shadow: var(--shadow-2, 0 12px 40px rgb(0 0 0 / 0.5));
