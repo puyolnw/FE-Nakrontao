@@ -222,7 +222,7 @@
 {#if session.expired && session.user}<div class="admin-root over"><LoginDialog /></div>{/if}
 
 <style>
-	/* Dedicated high-contrast light CMS theme — isolated from public shrine theme switcher */
+	/* Dedicated high-contrast light CMS theme — isolated from the public shrine theme */
 	.admin-root {
 		color-scheme: light;
 		--bg: #f4f5f7;

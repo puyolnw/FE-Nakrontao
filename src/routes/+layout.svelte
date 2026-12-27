@@ -7,9 +7,7 @@
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Header from '#lib/components/Header.svelte';
 	import ChatWidget from '#lib/components/ChatWidget.svelte';
-	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import { openChat } from '#lib/chat.svelte.ts';
-	import { initTheme } from '#lib/themes.svelte.ts';
 	import { i18n, t, tr, type Key } from '#lib/i18n.svelte.ts';
 	import { pickLang } from '#lib/util.ts';
 	import { logo, loadSettings, site } from '#lib/settings.svelte.ts';
@@ -24,12 +22,11 @@
 	let { children }: LayoutProps = $props();
 	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
 
-	// Once per visit. As an effect this would run again whenever the theme state it reads changes.
+	// Once per visit.
 	onMount(() => {
 		const splash = document.getElementById('splash');
 		splash?.classList.add('gone');
 		setTimeout(() => splash?.remove(), 300);
-		initTheme();
 		loadSettings();
 		if ('serviceWorker' in navigator && !import.meta.env.DEV) {
 			navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -159,7 +156,6 @@
 	</main>
 	{#if !previewing}
 		<ChatWidget />
-		<ThemeSwitcher />
 	{/if}
 	<footer class="dark">
 		<div class="wrap">
