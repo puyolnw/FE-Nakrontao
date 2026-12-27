@@ -47,5 +47,5 @@ export function priceText(s: Shop): string {
 /** Sellers listed on the item, counting the legacy single contact as one. */
 export function sellerCount(s: Shop): number {
 	const n = s.sellers?.length ?? 0;
-	return n || (s.contact || (s.lat !== null && s.lon !== null) ? 1 : 0);
+	return n || (tr(s.contact) || (s.lat !== null && s.lon !== null) ? 1 : 0);
 }

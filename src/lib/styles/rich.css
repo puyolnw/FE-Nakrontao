@@ -1,0 +1,47 @@
+/* Formatting shared by the public article view and the admin's visual editor, so both look the same. */
+.fmt-b { font-weight: 700; }
+.fmt-i { font-style: italic; }
+.fmt-u { text-decoration: underline; text-underline-offset: 3px; }
+.fmt-hl { background: color-mix(in srgb, #facc15 38%, transparent); border-radius: 3px; padding: 0 2px; }
+/* em, so the reader's own A- / A+ control still scales everything. Sizes are px at 16 px text. */
+.fmt-s12 { font-size: 0.75em; }
+.fmt-s14 { font-size: 0.875em; }
+.fmt-s16 { font-size: 1em; }
+.fmt-s18 { font-size: 1.125em; }
+.fmt-s20 { font-size: 1.25em; }
+.fmt-s24 { font-size: 1.5em; line-height: 1.5; }
+.fmt-s28 { font-size: 1.75em; line-height: 1.45; }
+.fmt-s32 { font-size: 2em; line-height: 1.4; }
+.fmt-s40 { font-size: 2.5em; line-height: 1.35; }
+/* Mixed with the theme's text colour: stays readable on both dark and light themes. */
+.fmt-c-red { color: color-mix(in oklab, #dc2626 72%, var(--fg)); }
+.fmt-c-orange { color: color-mix(in oklab, #ea580c 72%, var(--fg)); }
+.fmt-c-gold { color: color-mix(in oklab, #b7860b 72%, var(--fg)); }
+.fmt-c-green { color: color-mix(in oklab, #16a34a 68%, var(--fg)); }
+.fmt-c-blue { color: color-mix(in oklab, #2563eb 65%, var(--fg)); }
+.fmt-c-purple { color: color-mix(in oklab, #9333ea 65%, var(--fg)); }
+.fmt-c-gray { color: color-mix(in oklab, #6b7280 72%, var(--fg)); }
+.fmt-f-charm { font-family: 'Charm', serif !important; }
+.fmt-f-sarabun { font-family: 'Sarabun', sans-serif !important; }
+
+/* Paragraphs have a reading-width limit; aligned text must use the full column to line up with pictures. */
+.al-center { text-align: center; max-width: none !important; }
+.al-right { text-align: right; max-width: none !important; }
+.rich a { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+.rich-hr { clear: both; border: 0; border-top: 1.5px solid var(--line-strong); }
+
+/* The browser gives every figure a 40 px side margin. */
+figure.fig-full { width: 100%; margin-inline: 0 !important; }
+.fig-left,
+.fig-right,
+.fig-center { width: var(--w, 50%); box-sizing: border-box; }
+.fig-center { margin-inline: auto; }
+.fig-left { float: left; margin: 6px 20px 12px 0 !important; }
+.fig-right { float: right; margin: 6px 0 12px 20px !important; }
+.inline-fig:is(.fig-left, .fig-right, .fig-center) img { max-height: none; height: auto; }
+/* On a phone a wrapped photo leaves a few words per line, so it takes the full width. */
+@media (max-width: 599px) {
+	.fig-left,
+	.fig-right { float: none; width: 100%; margin: 16px 0 !important; }
+	.fig-center { width: max(var(--w, 50%), 60%); }
+}

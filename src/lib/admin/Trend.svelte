@@ -1,31 +1,31 @@
 <script lang="ts">
-	// Daily series as a column chart in inline SVG; one column per day, value on hover.
+	// Daily series as a column chart; one column per day, value on hover. Labels are HTML, so they stay
+	// readable however narrow the chart gets.
 	let { rows }: { rows: { key: string; count: number }[] } = $props();
-	const w = 640;
 	const h = 140;
-	const max = $derived(Math.max(1, ...rows.map((r) => r.count)));
-	const bw = $derived(rows.length ? w / rows.length : w);
+	const top = $derived(Math.max(0, ...rows.map((r) => r.count)));
+	const max = $derived(Math.max(1, top));
+	const day = (k: string) => new Date(k + 'T00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 </script>
 
-<svg viewBox="0 0 {w} {h + 18}" role="img" aria-label="daily page views">
-	<line x1="0" y1={h} x2={w} y2={h} class="axis" />
-	{#each rows as r, i (r.key)}
-		<rect x={i * bw + 1} y={h - (r.count / max) * h} width={Math.max(1, bw - 2)} height={(r.count / max) * h}>
-			<title>{r.key}: {r.count}</title>
-		</rect>
-	{/each}
-	{#if rows.length}
-		<text x="0" y={h + 14}>{rows[0].key}</text>
-		<text x={w} y={h + 14} text-anchor="end">{rows[rows.length - 1].key}</text>
-		<text x={w} y="10" text-anchor="end">max {max}</text>
-	{/if}
-</svg>
+<div class="trend">
+	<p class="max">{top ? `สูงสุด ${top.toLocaleString()} ครั้ง/วัน` : 'ไม่มีการเปิดหน้าในช่วงนี้'}</p>
+	<svg viewBox="0 0 {Math.max(1, rows.length)} {h}" preserveAspectRatio="none" role="img" aria-label="จำนวนการเปิดหน้ารายวัน">
+		{#each rows as r, i (r.key)}
+			<rect x={i + 0.1} y={h - (r.count / max) * h} width="0.8" height={(r.count / max) * h}>
+				<title>{day(r.key)}: {r.count.toLocaleString()}</title>
+			</rect>
+		{/each}
+	</svg>
+	{#if rows.length}<p class="ends"><span>{day(rows[0].key)}</span><span>{day(rows[rows.length - 1].key)}</span></p>{/if}
+</div>
 
 <style>
 	svg {
 		width: 100%;
-		height: auto;
+		height: 140px;
 		display: block;
+		border-bottom: 1px solid var(--line-strong);
 	}
 	rect {
 		fill: var(--accent);
@@ -33,12 +33,19 @@
 	rect:hover {
 		fill: var(--fg);
 	}
-	.axis {
-		stroke: var(--line-strong);
+	p {
+		margin: 0;
+		max-width: none;
+		font-size: 14px;
+		color: var(--fg-muted);
 	}
-	text {
-		font-size: 13px;
-		fill: var(--fg-muted);
-		font-family: var(--font-body);
+	.max {
+		text-align: right;
+		margin-bottom: 6px;
+	}
+	.ends {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 6px;
 	}
 </style>

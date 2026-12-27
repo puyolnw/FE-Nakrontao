@@ -32,8 +32,48 @@ export function startSmoothScroll() {
 	return () => {};
 }
 
-export function scrollTop() {
-	window.scrollTo(0, 0);
+let stopSettling: (() => void) | null = null;
+
+/**
+ * Holds the page at a scroll position while its data, pictures and trigger measurements settle.
+ * `target` returns null while the position cannot be reached yet. Any scroll by the visitor ends it.
+ */
+export function settleScroll(target: () => number | null, ms = 800) {
+	stopSettling?.();
+	const patience = performance.now() + 10000;
+	let end = 0; // counted from the first moment the position can be reached
+	const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+	let frame = 0;
+	const stop = () => {
+		cancelAnimationFrame(frame);
+		inputs.forEach((n) => removeEventListener(n, stop, true));
+		if (stopSettling === stop) stopSettling = null;
+	};
+	const step = () => {
+		const y = target();
+		if (y !== null && !end) end = performance.now() + ms;
+		if (y !== null && Math.abs(scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+		if (performance.now() < (end || patience)) frame = requestAnimationFrame(step);
+		else stop();
+	};
+	inputs.forEach((n) => addEventListener(n, stop, { capture: true, passive: true }));
+	stopSettling = stop;
+	step();
+}
+
+export const scrollTop = () => settleScroll(() => 0);
+
+/** Goes back to where the visitor was, once the page is long enough again. */
+export const scrollBack = (y: number) => settleScroll(() => (document.documentElement.scrollHeight - innerHeight >= y - 1 ? y : null), 1000);
+
+/** Keeps a #section in place while the content above it loads. */
+export function scrollToHash(hash: string) {
+	settleScroll(() => {
+		const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+		if (!el) return null;
+		const y = el.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+		return Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
+	}, 2500);
 }
 
 export function refreshTriggers() {
@@ -75,18 +115,18 @@ export function reveal(el: HTMLElement, opts: { children?: boolean; y?: number; 
 	// Anything already on screen at load is simply shown: the first view must never be empty.
 	if (el.getBoundingClientRect().top < innerHeight * 0.9) return {};
 	const targets = opts.children ? Array.from(el.children) : [el];
-	const tween = gsap.from(targets, {
-		y: opts.y ?? 14,
-		duration: 0.4,
-		ease: 'power2.out',
-		stagger: 0.04,
-		delay: Math.min(opts.delay ?? 0, 0.15),
-		paused: true
-	});
-	const stop = whenVisible(el, () => tween.play());
-	// Safety net: if the observer never fires (fast jumps, hidden tabs, odd layouts), show it anyway.
-	const late = setTimeout(() => tween.progress() === 0 && tween.play(), 2500);
-	return { destroy: () => (stop(), clearTimeout(late), tween.kill()) };
+	// Nothing is moved beforehand: if the animation never runs, every element is already in its place.
+	const stop = whenVisible(el, () =>
+		targets.forEach((x, i) =>
+			x.animate([{ transform: `translateY(${opts.y ?? 14}px)` }, { transform: 'none' }], {
+				duration: 400,
+				easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+				fill: 'backwards',
+				delay: Math.min(opts.delay ?? 0, 0.15) * 1000 + i * 40
+			})
+		)
+	);
+	return { destroy: stop };
 }
 
 /** Image wipes in from a clipped inset. */

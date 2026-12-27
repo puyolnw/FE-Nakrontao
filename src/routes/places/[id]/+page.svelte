@@ -7,18 +7,22 @@
 	import Share2 from '@lucide/svelte/icons/share-2';
 	import Ticket from '@lucide/svelte/icons/ticket';
 	import Phone from '@lucide/svelte/icons/phone';
-	import { t, tx, tr } from '#lib/i18n.svelte.ts';
+	import Maximize2 from '@lucide/svelte/icons/maximize-2';
+	import { i18n, t, tx, tr } from '#lib/i18n.svelte.ts';
 	import { resource } from '#lib/resource.svelte.ts';
-	import { directionsUrl, haversineKm, paragraphs, safeUrl, share } from '#lib/util.ts';
+	import { directionsUrl, haversineKm, parseRichBlocks, pickLang, plainExcerpt, publicSource, safeUrl, share, trackEvent } from '#lib/util.ts';
 	import { photos } from '#lib/photos.ts';
 	import { clipReveal, reveal } from '#lib/motion.ts';
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Status from '#lib/components/Status.svelte';
 	import MapView from '#lib/components/MapView.svelte';
+	import KeeperStrip from '#lib/components/KeeperStrip.svelte';
+	import RichProse from '#lib/components/RichProse.svelte';
+	import Lightbox, { type LightboxItem } from '#lib/components/Lightbox.svelte';
 	import type { Place, Shop } from '#lib/types.ts';
 
-	const id = $derived(/^\d+$/.test(page.params.id ?? '') ? page.params.id : null);
-	const place = resource<Place>(() => (id ? `/api/v1/places/${id}` : null));
+	const id = $derived(/^\d+$/.test(page.params.id ?? '') ? page.params.id : '0');
+	const place = resource<Place>(() => `/api/v1/places/${id}`);
 	const all = resource<Place[]>(() => '/api/v1/places');
 	const shops = resource<Shop[]>(() => '/api/v1/shops');
 
@@ -32,6 +36,31 @@
 	});
 	const filled = (v: string | null | undefined) => !!v && !/^[\s\-–—]*$/.test(v);
 	const imgs = $derived((place.data?.images ?? []).map(safeUrl).filter((u): u is string => !!u));
+	let lbIndex = $state<number | null>(null);
+	const lbItems = $derived.by<LightboxItem[]>(() => {
+		const p = place.data;
+		if (!p) return [];
+		const list: LightboxItem[] = imgs.map((url, idx) => ({
+			url,
+			caption: `${tr(p.name)} (${idx + 1}/${imgs.length})`
+		}));
+		const seen = new Set(imgs);
+		for (const b of parseRichBlocks(tr(p.description))) {
+			if (b.type === 'photo' && !seen.has(b.url)) {
+				seen.add(b.url);
+				list.push({ url: b.url, caption: b.caption || tr(p.name) });
+			}
+		}
+		return list;
+	});
+	function openLb(url: string, caption = '') {
+		const idx = lbItems.findIndex((it) => it.url === url);
+		if (idx >= 0) {
+			lbIndex = idx;
+			return;
+		}
+		if (caption) lbIndex = null;
+	}
 
 	let shared = $state('');
 	async function onShare() {
@@ -42,10 +71,12 @@
 
 {#if place.data}
 	{@const p = place.data}
-	<PageHead section={tx(`cat.${p.category}`)} title={tr(p.name)} lead={paragraphs(tr(p.description))[0] ?? ''} photo={imgs[0] ?? photos.places}>
+	{@const descText = tr(p.description)}
+	{@const hasDesc = descText.trim().length > 0}
+	<PageHead section={tx(`cat.${p.category}`)} title={tr(p.name)} lead={plainExcerpt(descText)} photo={imgs[0] ?? photos.places}>
 		<div class="hero-actions">
-			<a class="btn accent" href={directionsUrl(p.lat, p.lon, 'walking')} target="_blank" rel="noopener noreferrer"><Footprints size={18} /> {t('place.walkShort')}</a>
-			<a class="btn ghost" href={directionsUrl(p.lat, p.lon, 'driving')} target="_blank" rel="noopener noreferrer"><Car size={18} /> {t('place.driveShort')}</a>
+			<a class="btn accent" href={directionsUrl(p.lat, p.lon, 'walking')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(p.name), i18n.lang)}><Footprints size={18} /> {t('place.walkShort')}</a>
+			<a class="btn ghost" href={directionsUrl(p.lat, p.lon, 'driving')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(p.name), i18n.lang)}><Car size={18} /> {t('place.driveShort')}</a>
 			<button class="icon-btn" onclick={onShare} aria-label={t('common.share')} title={t('common.share')}><Share2 size={20} /></button>
 			{#if shared}<span class="small" role="status">{shared}</span>{/if}
 		</div>
@@ -53,28 +84,40 @@
 
 	<div class="wrap section">
 		<div class="facts" use:reveal={{ children: true }}>
-			{#if filled(p.open_hours)}<div><Clock size={22} /><span>{t('place.hours')}</span><strong>{p.open_hours}</strong></div>{/if}
+			{#if filled(tr(p.open_hours))}<div><Clock size={22} /><span>{t('place.hours')}</span><strong>{tr(p.open_hours)}</strong></div>{/if}
 			<div><Clock size={22} /><span>{t('place.visit')}</span><strong>{p.visit_minutes} {t('common.minutes')}</strong></div>
-			<div><Ticket size={22} /><span>{t('place.fee')}</span><strong>{filled(p.fee) ? p.fee : t('place.free')}</strong></div>
-			{#if filled(p.contact)}<div><Phone size={22} /><span>{t('place.contact')}</span><strong>{p.contact}</strong></div>{/if}
+			<div><Ticket size={22} /><span>{t('place.fee')}</span><strong>{filled(tr(p.fee)) ? tr(p.fee) : t('place.free')}</strong></div>
+			{#if filled(tr(p.contact))}<div><Phone size={22} /><span>{t('place.contact')}</span><strong>{tr(p.contact)}</strong></div>{/if}
 		</div>
 
-		<div class="cols" class:solo={paragraphs(tr(p.description)).length <= 1}>
+		<div class="cols" class:solo={!hasDesc && !imgs.length}>
 			<div>
-				{#if paragraphs(tr(p.description)).length > 1}
+				{#if hasDesc}
 					<section class="about-place">
 						<div class="section-head"><div><p class="eyebrow">{t('nav.places')}</p><h2>{t('place.about')}</h2></div></div>
-						{#each paragraphs(tr(p.description)) as para, i (i)}<p>{para}</p>{/each}
+						<RichProse text={descText} dropcap onPhotoClick={openLb} />
 					</section>
 				{/if}
+				{#if p.code === 'P-001'}
+					<KeeperStrip compact />
+				{/if}
 				{#if imgs.length}
+					<div class="gallery-head">
+						<p class="eyebrow">{i18n.lang === 'th' ? 'คลังภาพสถานที่' : i18n.lang === 'zh' ? '实地照片集' : 'Photo gallery'}</p>
+						<span class="small muted">{imgs.length} {i18n.lang === 'th' ? 'ภาพ · คลิกเพื่อขยาย' : i18n.lang === 'zh' ? '张 · 点击查看大图' : 'photos · click to zoom'}</span>
+					</div>
 					<div class="gallery">
 						{#each imgs as src, i (src)}
-							<figure class:wide={i === 0 && imgs.length !== 2} use:clipReveal><img {src} alt="{tr(p.name)} {i + 1}" loading="lazy" /></figure>
+							<figure class:wide={i === 0 && imgs.length !== 2} use:clipReveal>
+								<button type="button" class="zoom-card" onclick={() => openLb(src)} aria-label="{tr(p.name)} {i + 1}">
+									<img {src} alt="{tr(p.name)} {i + 1}" loading="lazy" />
+									<span class="zoom-pill" aria-hidden="true"><Maximize2 size={14} /></span>
+								</button>
+							</figure>
 						{/each}
 					</div>
 				{/if}
-				{#if p.source}<p class="small muted">{t('common.source')}: {p.source}</p>{/if}
+				{#if publicSource(p.source)}<p class="small muted">{t('common.source')}: {pickLang(publicSource(p.source), i18n.lang)}</p>{/if}
 			</div>
 			<aside use:reveal>
 				<div><div class="map"><MapView pins={[{ lat: p.lat, lon: p.lon, label: tr(p.name), kind: p.category === 'sacred' ? 'sacred' : 'other' }]} height="300px" /></div></div>
@@ -97,8 +140,9 @@
 			</aside>
 		</div>
 	</div>
+	<Lightbox items={lbItems} bind:index={lbIndex} />
 {:else}
-	<div class="wrap page"><Status loading={place.loading} error={place.error} /></div>
+	<Status loading={place.loading} error={place.error} code={place.code} retry={place.reload} full />
 {/if}
 
 <style>
@@ -162,7 +206,7 @@
 		color: var(--fg-muted);
 	}
 	.facts strong {
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 		font-variant-numeric: tabular-nums;
 		font-family: var(--font-head);
 		font-size: var(--text-title);
@@ -182,6 +226,13 @@
 			top: 100px;
 		}
 	}
+	.gallery-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin: var(--space-5) 0 var(--space-2);
+	}
 	.gallery {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -193,15 +244,50 @@
 		overflow: hidden;
 		border-radius: var(--radius-l);
 		aspect-ratio: 4 / 3;
+		background: var(--bg-sunken);
+		border: 1px solid var(--line);
 	}
 	.gallery figure.wide {
 		grid-column: 1 / -1;
 		aspect-ratio: 16 / 9;
 	}
-	.gallery img {
+	.zoom-card {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: zoom-in;
+	}
+	.zoom-card img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		transition: transform 520ms var(--ease-out);
+	}
+	.zoom-card:hover img {
+		transform: scale(1.035);
+	}
+	.zoom-pill {
+		position: absolute;
+		right: 10px;
+		bottom: 10px;
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 99px;
+		background: rgb(16 7 7 / 0.72);
+		color: #fff6e6;
+		border: 1px solid rgb(241 198 106 / 0.45);
+		opacity: 0.85;
+		transition: opacity 200ms ease, transform 200ms ease;
+	}
+	.zoom-card:hover .zoom-pill {
+		opacity: 1;
+		transform: scale(1.06);
 	}
 	.map {
 		border-radius: var(--radius-l);
@@ -340,19 +426,17 @@
 	}
 
 	.about-place {
-		max-width: 65ch;
-		margin: 0 auto var(--space-6);
+		max-width: 68ch;
+		margin: 0 0 var(--space-6);
+		text-align: left;
+	}
+	.about-place .section-head {
+		justify-content: flex-start;
+		text-align: left;
 	}
 	.about-place h2 {
 		font-size: clamp(1.6rem, 3vw, 2.2rem);
 		margin-bottom: var(--space-3);
-	}
-	.about-place p {
-		font-size: var(--text-lead);
-		line-height: 1.8;
-	}
-	.about-place {
-		text-align: center;
 	}
 	.near {
 		max-width: none !important;
@@ -363,7 +447,10 @@
 	}
 	@media (max-width: 699px) {
 		.facts div {
-			grid-template-columns: 24px 1fr auto !important;
+			grid-template-columns: 24px auto minmax(0, 1fr) !important;
+		}
+		.facts strong {
+			text-align: right;
 		}
 		.facts div :global(svg) {
 			justify-self: center;

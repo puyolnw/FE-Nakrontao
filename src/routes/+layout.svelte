@@ -1,26 +1,61 @@
 <script lang="ts">
 	import { startThaiWrap } from '#lib/thaiwrap.ts';
 	import '#lib/styles/base.css';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import Header from '#lib/components/Header.svelte';
 	import ChatWidget from '#lib/components/ChatWidget.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
 	import { openChat } from '#lib/chat.svelte.ts';
+	import { initTheme } from '#lib/themes.svelte.ts';
 	import { i18n, t, tr, type Key } from '#lib/i18n.svelte.ts';
-	import { loadSettings, site } from '#lib/settings.svelte.ts';
-	import { refreshTriggers, scrollTop, splitReveal, startSmoothScroll } from '#lib/motion.ts';
-	import type { LayoutProps } from './$types';
+	import { pickLang } from '#lib/util.ts';
+	import { logo, loadSettings, site } from '#lib/settings.svelte.ts';
+	import Crash from '#lib/components/Crash.svelte';
+	import NavProgress from '#lib/components/NavProgress.svelte';
+	import { currentDraft, previewing } from '#lib/draft.svelte.ts';
+	import { SURVEY } from '#lib/features.ts';
+	import { refreshTriggers, scrollBack, scrollToHash, scrollTop, startSmoothScroll } from '#lib/motion.ts';
+	import { chrome } from '#lib/chrome.svelte.ts';
+	import type { LayoutProps, Snapshot } from './$types';
 
 	let { children }: LayoutProps = $props();
 	const isAdmin = $derived(page.url.pathname.startsWith('/admin'));
 
-	$effect(() => {
+	// Once per visit. As an effect this would run again whenever the theme state it reads changes.
+	onMount(() => {
+		const splash = document.getElementById('splash');
+		splash?.classList.add('gone');
+		setTimeout(() => splash?.remove(), 300);
+		initTheme();
 		loadSettings();
-		document.documentElement.lang = i18n.lang === 'zh' ? 'zh-Hans' : i18n.lang;
 		if ('serviceWorker' in navigator && !import.meta.env.DEV) {
 			navigator.serviceWorker.register('/sw.js').catch(() => {});
 		}
+	});
+	$effect(() => {
+		document.documentElement.lang = i18n.lang === 'zh' ? 'zh-Hans' : i18n.lang;
+	});
+	// The editor's preview frame follows the language chosen there, and its links stay put.
+	$effect(() => {
+		if (!previewing) return;
+		const follow = () => (i18n.lang = currentDraft()?.lang ?? i18n.lang);
+		const stay = (e: MouseEvent) => {
+			const a = (e.target as Element | null)?.closest?.('a');
+			if (a && !(a.origin === location.origin && a.pathname === location.pathname && a.hash)) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		};
+		follow();
+		window.addEventListener('snt:draft', follow);
+		document.addEventListener('click', stay, true);
+		return () => {
+			window.removeEventListener('snt:draft', follow);
+			document.removeEventListener('click', stay, true);
+		};
 	});
 	$effect(() => (isAdmin ? undefined : startSmoothScroll()));
 
@@ -35,12 +70,20 @@
 		});
 	});
 
-	afterNavigate(({ to, type }) => {
-		if (type !== 'enter' && !to?.url.hash) scrollTop();
+	// Back, forward and reload return to the place the visitor left, even while the page is still loading.
+	export const snapshot: Snapshot<number> = { capture: () => scrollY, restore: (y) => y > 0 && scrollBack(y) };
+
+	afterNavigate(({ from, to, type }) => {
+		if (type !== 'popstate') {
+			const news = Number(to?.url.searchParams.get('news')); // /community?news=ID opens at that item
+			if (to?.url.hash) scrollToHash(to.url.hash);
+			else if (news && to?.url.pathname === '/community') scrollToHash(`#news-${news}`);
+			else if (type !== 'enter' && from?.url.pathname !== to?.url.pathname) scrollTop();
+		}
 		refreshTriggers();
 		// Anonymous page-view counter for the dashboard (scope 9.4). Admin pages are not counted.
 		const path = to?.url.pathname;
-		if (!path || path.startsWith('/admin')) return;
+		if (!path || path.startsWith('/admin') || previewing) return;
 		fetch('/api/v1/track', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -71,40 +114,53 @@
 		{ href: '/plan', key: 'nav.plan' }
 	];
 	const learn: { href: string; key: Key }[] = [
-		{ href: '/history', key: 'nav.history' },
+		{ href: '/articles', key: 'nav.history' },
 		{ href: '/guide', key: 'nav.guide' },
 		{ href: '/community', key: 'nav.community' },
-		{ href: '/survey', key: 'about.survey' },
-		{ href: '/about', key: 'nav.about' }
+		...(SURVEY ? [{ href: '/survey', key: 'about.survey' as Key }] : []),
+		{ href: '/about', key: 'nav.about' },
+		{ href: '/settings', key: 'nav.settings' }
 	];
 	const links: { href: string; key: Key }[] = [
 		{ href: '/visit', key: 'nav.visit' },
-		{ href: '/history', key: 'nav.history' },
+		{ href: '/articles', key: 'nav.history' },
 		{ href: '/guide', key: 'nav.guide' },
 		{ href: '/places', key: 'nav.places' },
 		{ href: '/plan', key: 'nav.plan' },
 		{ href: '/calendar', key: 'nav.calendar' },
 		{ href: '/community', key: 'nav.community' },
-		{ href: '/survey', key: 'about.survey' },
-		{ href: '/about', key: 'nav.about' }
+		...(SURVEY ? [{ href: '/survey', key: 'about.survey' as Key }] : []),
+		{ href: '/about', key: 'nav.about' },
+		{ href: '/settings', key: 'nav.settings' }
 	];
-	const year = new Date().getFullYear() + 543;
+	const year = $derived(new Date().getFullYear() + (i18n.lang === 'th' ? 543 : 0));
 	$effect(() => startThaiWrap());
 </script>
 
 <svelte:head>
-	<title>{tr(site.value.site?.name) || 'เจ้าพ่อศรีนครเตา'}</title>
+	<title>{chrome.title && !isAdmin ? `${chrome.title} · ` : ''}{tr(site.value.site?.name) || 'เจ้าพ่อศรีนครเตา'}</title>
 </svelte:head>
 
+{#snippet page_()}
+	<svelte:boundary>
+		{@render children()}
+		{#snippet failed(error, reset)}<Crash {error} {reset} />{/snippet}
+	</svelte:boundary>
+{/snippet}
+
+<NavProgress />
 {#if isAdmin}
-	<div class="paper admin-root">{@render children()}</div>
+	<div class="admin-host">{@render page_()}</div>
 {:else}
-	<a class="skip visually-hidden" href="#main">skip</a>
+	<a class="skip visually-hidden" href="#main">{t('a11y.skip')}</a>
 	<Header />
 	<main id="main">
-		{@render children()}
+		{@render page_()}
 	</main>
-	<ChatWidget />
+	{#if !previewing}
+		<ChatWidget />
+		<ThemeSwitcher />
+	{/if}
 	<footer class="dark">
 		<div class="wrap">
 			<div class="cta">
@@ -126,7 +182,7 @@
 			<div class="cols">
 				<div class="fbrand">
 					<div class="brand">
-						<img src="/icon.svg" alt="" width="44" height="44" />
+						<img src={logo()} alt="" width="44" height="44" style="object-fit:contain" />
 						<strong>{tr(site.value.site?.name) || 'เจ้าพ่อศรีนครเตา'}</strong>
 					</div>
 					<p class="muted">{tr(site.value.site?.tagline)}</p>
@@ -142,7 +198,7 @@
 				<div>
 					<p class="fh">{t('place.contact')}</p>
 					{#if site.value.site?.contact}
-						{#each site.value.site.contact.split(/\s*·\s*/) as line (line)}<p class="contact-line">{line.replace(/(\d)-(\d)/g, '$1\u2011$2')}</p>{/each}
+						{#each pickLang(site.value.site.contact, i18n.lang).split(/\s*·\s*/) as line (line)}<p class="contact-line">{line.replace(/(\d)-(\d)/g, '$1\u2011$2')}</p>{/each}
 					{/if}
 				</div>
 			</div>
@@ -159,9 +215,11 @@
 	main {
 		min-height: 60vh;
 	}
-	.admin-root {
+	.admin-host {
 		min-height: 100vh;
-		display: flow-root;
+		width: 100%;
+		display: block;
+		background: #f4f5f7;
 	}
 	footer {
 		position: relative;
@@ -169,15 +227,20 @@
 		margin-top: var(--space-7);
 		padding-top: var(--space-7);
 		border-radius: 40px 40px 0 0;
+		background: var(--footer-bg);
+		color: var(--footer-fg);
 	}
 	.cta {
 		padding-bottom: var(--space-8);
 		border-bottom: var(--hair) solid var(--line);
 	}
 	.cta {
+		--eyebrow-color: var(--footer-head);
+		--eyebrow-star: var(--footer-head);
 		text-align: center;
 	}
 	.cta-title {
+		color: var(--footer-fg);
 		font-family: var(--font-display);
 		font-size: clamp(1.9rem, 4vw, 3.2rem);
 		font-weight: 700;
@@ -215,7 +278,7 @@
 		margin: 0 0 var(--space-2);
 		font-weight: 600;
 		font-size: var(--text-small);
-		color: var(--gold-300);
+		color: var(--footer-head);
 	}
 	.brand {
 		display: flex;
@@ -241,7 +304,7 @@
 		align-items: center;
 		min-height: 40px;
 		font-size: var(--text-body);
-		color: var(--smoke-200);
+		color: var(--footer-link);
 	}
 	footer :global(.btn.big) {
 		min-height: 56px;
@@ -260,9 +323,12 @@
 		padding-block: var(--space-4);
 		border-top: var(--hair) solid var(--line);
 		font-size: var(--text-small);
-		color: var(--fg-muted);
+		color: var(--footer-muted);
 		position: relative;
 		z-index: 1;
+	}
+	footer .muted {
+		color: var(--footer-muted);
 	}
 	.skip:focus {
 		position: fixed;
@@ -387,6 +453,6 @@
 		display: flex;
 		align-items: center;
 		font-weight: 600;
-		color: var(--fg);
+		color: var(--footer-fg);
 	}
 </style>

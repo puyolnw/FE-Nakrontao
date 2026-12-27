@@ -10,7 +10,7 @@
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import HandHeart from '@lucide/svelte/icons/hand-heart';
 	import Gift from '@lucide/svelte/icons/gift';
-	import { i18n, t, tr, tx, fmtDate, fmtTime } from '#lib/i18n.svelte.ts';
+	import { i18n, t, tr, tx } from '#lib/i18n.svelte.ts';
 	import { resource } from '#lib/resource.svelte.ts';
 	import { site } from '#lib/settings.svelte.ts';
 	import { useOverPhoto } from '#lib/chrome.svelte.ts';
@@ -18,13 +18,15 @@
 	import { safeUrl } from '#lib/util.ts';
 	import { qs } from '#lib/api.ts';
 	import { todayColor } from '#lib/luck.ts';
-	import { clipReveal, horizontal, parallax, reveal, scrubText, splitReveal, spotlight } from '#lib/motion.ts';
+	import { clipReveal, horizontal, parallax, reveal, splitReveal, spotlight } from '#lib/motion.ts';
 	import Thumb from '#lib/components/Thumb.svelte';
 	import StoryCard from '#lib/components/StoryCard.svelte';
+	import StoryVideos from '#lib/components/StoryVideos.svelte';
 	import Embers from '#lib/components/Embers.svelte';
 	import Smoke from '#lib/components/Smoke.svelte';
 	import Yantra from '#lib/components/Yantra.svelte';
 	import type { EventItem, I18n, Knowledge, Place } from '#lib/types.ts';
+	import { daysUntil, eventClock, eventDays } from '#lib/event-date.ts';
 
 	useOverPhoto();
 	const L = (v: I18n) => tr(v);
@@ -33,10 +35,10 @@
 	const places = resource<Place[]>(() => '/api/v1/places');
 	const stories = resource<Knowledge[]>(() => '/api/v1/knowledge');
 
-	const next = $derived(events.data?.[0]);
+	const next = $derived(events.data?.find((e) => !e.cancelled));
 	const shrine = $derived((places.data ?? []).find((p) => p.category === 'sacred'));
 	const openNow = $derived.by(() => {
-		const m = shrine?.open_hours?.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+		const m = shrine?.open_hours?.th?.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
 		if (!m) return null;
 		const d = new Date(now);
 		const mins = d.getHours() * 60 + d.getMinutes();
@@ -62,6 +64,9 @@
 		const ms = Math.max(0, new Date(next.starts_at).getTime() - now);
 		return { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
 	});
+	// Minutes and seconds only make sense once a start time has been announced.
+	const exact = $derived(Boolean(next && next.date_status === 'confirmed' && !next.all_day));
+	const days = $derived(next ? Math.max(0, daysUntil(next, now)) : 0);
 	const pad = (n: number) => String(n).padStart(2, '0');
 
 	const marquee = $derived(
@@ -71,13 +76,6 @@
 				? ['Make a wish', 'Blessings', 'Good fortune', 'Offerings', 'Ancient town', 'Legends', 'Faith', 'Gratitude']
 				: ['ขอพร', 'โชคลาภ', 'แก้บน', 'สักการะ', 'เมืองโบราณ', 'ตำนาน', 'ศรัทธา', 'สิริมงคล']
 	);
-	const statement = $derived(
-		L({
-			th: 'ศาลเจ้ากลางเมืองโบราณคูน้ำคันดิน ที่ชาวบ้านเมืองเตาเคารพบูชามาหลายชั่วอายุคน ผู้คนมาที่นี่เพื่อขอพร แก้บน และฝากความหวังไว้กับเจ้าพ่อ',
-			zh: '这座神祠坐落在古老护城河小镇中央，孟涛村民世代供奉。人们来这里祈福、还愿，把心愿托付给神明。',
-			en: 'A shrine at the heart of an ancient moated town, honoured by the people of Mueang Tao for generations. People come here to make wishes, give thanks and leave their hopes with Chao Pho.'
-		})
-	);
 	const ritual = $derived([
 		{ icon: Shirt, title: L({ th: 'แต่งกายสุภาพ', zh: '穿着得体', en: 'Dress modestly' }), text: L({ th: 'สำรวมกายใจก่อนเข้าเขตศาล', zh: '进入神祠前保持庄重', en: 'Enter the shrine with a calm mind' }) },
 		{ icon: Flower, title: L({ th: 'เตรียมของไหว้', zh: '准备供品', en: 'Prepare offerings' }), text: L({ th: 'ดอกไม้ ธูป เทียน', zh: '鲜花、香、蜡烛', en: 'Flowers, incense, candles' }) },
@@ -86,7 +84,7 @@
 		{ icon: Gift, title: L({ th: 'แก้บนเมื่อสมหวัง', zh: '如愿后还愿', en: 'Give thanks' }), text: L({ th: 'กลับมาขอบคุณตามที่ได้ตั้งใจ', zh: '回来感谢神恩', en: 'Return to fulfil your vow' }) }
 	]);
 	const bento = $derived([
-		{ href: '/history', title: t('nav.history'), sub: L({ th: 'ตำนาน ความเชื่อ และหลักฐานทางประวัติศาสตร์', zh: '传说、信仰与历史', en: 'Legends, beliefs and history' }), img: photos.history, cls: 'b1' },
+		{ href: '/articles', title: t('nav.history'), sub: L({ th: 'ตำนาน ความเชื่อ และหลักฐานทางประวัติศาสตร์', zh: '传说、信仰与历史', en: 'Legends, beliefs and history' }), img: photos.history, cls: 'b1' },
 		{ href: '/guide', title: t('nav.guide'), sub: L({ th: 'ของไหว้ ขั้นตอน และข้อปฏิบัติ', zh: '供品、步骤与礼仪', en: 'Offerings, steps and etiquette' }), img: photos.guide, cls: 'b2' },
 		{ href: '/ask', title: t('nav.ask'), sub: L({ th: 'ถามได้ทั้งไทยและจีน ตอบพร้อมแหล่งอ้างอิง', zh: '中泰双语，附带出处', en: 'Thai & Chinese, always with sources' }), img: photos.ask, cls: 'b3' },
 		{ href: '/calendar', title: t('nav.calendar'), sub: L({ th: 'วันสำคัญและงานประเพณีตลอดปี', zh: '全年重要节日', en: 'Ceremonies all year round' }), img: photos.calendar, cls: 'b4' },
@@ -108,7 +106,6 @@
 		{#key name + i18n.lang}
 			<h1 class="gold-text">{name}</h1>
 		{/key}
-		<p class="tagline">{(tr(site.value.site?.tagline) || L({ th: 'แพลตฟอร์มท่องเที่ยวเชิงศรัทธา', zh: '信仰旅游平台', en: 'A faith tourism guide' })).replace(/\s*บ้านเมืองเตา\s*มหาสารคาม\s*$/, '')}</p>
 		<div class="ctas">
 			<a class="btn accent big" href="/wish"><Flame size={20} /> {L({ th: 'จุดธูปขอพรออนไลน์', zh: '在线上香祈福', en: 'Light incense & wish' })}</a>
 			<a class="btn quiet big" href="/guide">{t('nav.guide')} <ArrowUpRight size={18} /></a>
@@ -146,14 +143,19 @@
 				<div class="ev-row">
 					<div>
 						<h3 class="val">{tr(next.title)}</h3>
-						<p class="sub">{fmtDate(next.starts_at, { day: 'numeric', month: 'long' })} · {fmtTime(next.starts_at)}</p>
+						<p class="sub">{eventDays(next, i18n.lang)}{eventClock(next) ? ` · ${eventClock(next)}` : ''}</p>
+						{#if next.date_status !== 'confirmed'}<p class="sub">{t(next.date_status === 'pending' ? 'cal.pending' : 'cal.estimated')}</p>{/if}
 						<a class="link" href="/calendar">{t('nav.calendar')} <ArrowUpRight size={16} /></a>
 					</div>
+					{#if exact}
 					<div class="count" aria-label={L({ th: 'นับถอยหลัง', zh: '倒计时', en: 'Countdown' })}>
 						{#each [[left.d, L({ th: 'วัน', zh: '天', en: 'd' })], [left.h, L({ th: 'ชม.', zh: '时', en: 'h' })], [left.m, L({ th: 'นาที', zh: '分', en: 'm' })], [left.s, L({ th: 'วิ', zh: '秒', en: 's' })]] as [n, u], i (i)}
 							<div><strong>{pad(n as number)}</strong><span>{u}</span></div>
 						{/each}
 					</div>
+					{:else if next.date_status !== 'pending' && days > 0}
+						<div class="count days"><div><strong>{days}</strong><span>{L({ th: 'วันจะถึงงาน', zh: '天后', en: 'days to go' })}</span></div></div>
+					{/if}
 				</div>
 			{:else}
 				<p class="sub">{t('home.noUpcoming')}</p>
@@ -172,7 +174,7 @@
 				<span class="ico"><Clock size={22} /></span>
 				<div>
 					<p class="eyebrow">{t('place.hours')}</p>
-					<p class="mval num">{shrine?.open_hours || '06:00–18:00'}</p>
+					<p class="mval num">{tr(shrine?.open_hours) || '06:00–18:00'}</p>
 					<p class="sub">{L({ th: 'เปิดให้สักการะทุกวัน', zh: '每日开放参拜', en: 'Open for worship daily' })}</p>
 				</div>
 			</a>
@@ -180,13 +182,8 @@
 	</div>
 </section>
 
-<!-- 4 · Statement -->
-<section class="wrap statement center">
-	<p class="eyebrow">{t('nav.about')}</p>
-	{#key statement}
-		<p class="lede" use:scrubText>{statement}</p>
-	{/key}
-</section>
+<!-- 4.5 · Two Story Films -->
+<StoryVideos stories={stories.data ?? []} />
 
 <!-- 5 · How to make a wish -->
 <div class="ornament-divider" aria-hidden="true"><span></span></div>
@@ -242,9 +239,9 @@
 		<a class="btn quiet small" href="/places">{t('common.more')} <ArrowUpRight size={16} /></a>
 	</div>
 	<div class="hs-track" data-track>
-		{#each places.data ?? [] as p, i (p.id)}
+		{#each (places.data ?? []).slice(0, 4) as p, i (p.id)}
 			<a class="hs-card" href="/places/{p.id}">
-				<div class="hs-media gold-frame"><Thumb src={p.images[0]} kind={p.category} ratio="3 / 4" alt={tr(p.name)} /></div>
+				<div class="hs-media gold-frame"><Thumb src={p.images[0]} kind={p.category} ratio="4 / 3" alt={tr(p.name)} /></div>
 				<div class="hs-meta">
 					<span class="idx">{pad(i + 1)}</span>
 					<div>
@@ -278,7 +275,7 @@
 			<p class="eyebrow">{t('nav.history')}</p>
 			<h2 use:splitReveal={{ scroll: true }}>{t('home.story')}</h2>
 		</div>
-		<a class="more" href="/history">{t('common.more')} <ArrowUpRight size={16} /></a>
+		<a class="more" href="/articles">{t('common.more')} <ArrowUpRight size={16} /></a>
 	</div>
 	<div class="grid stories">
 		{#each (stories.data ?? []).slice(0, 3) as k (k.id)}<StoryCard {k} />{/each}
@@ -307,13 +304,13 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: center 25%;
-		filter: saturate(1.15) contrast(1.05);
-		animation: kenburns 30s ease-out both;
+		object-position: center 42%;
+		filter: saturate(1.12) contrast(1.06);
+		animation: kenburns 24s ease-out both;
 	}
 	@keyframes kenburns {
 		from {
-			transform: scale(1.2);
+			transform: scale(1.04);
 		}
 	}
 	.hero::before {
@@ -321,9 +318,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: -2;
-		background:
-			radial-gradient(60% 55% at 50% 50%, rgb(18 4 6 / 0.25), rgb(18 4 6 / 0.7) 80%),
-			linear-gradient(180deg, rgb(90 8 16 / 0.35), rgb(18 4 6 / 0.15) 40%, rgb(18 4 6 / 0.9));
+		background: var(--hero-scrim-radial), var(--hero-scrim-linear);
 	}
 	.yantra-wrap {
 		position: absolute;
@@ -347,17 +342,17 @@
 		gap: 6px;
 		padding: 6px 16px;
 		border-radius: var(--radius-pill);
-		border: 1px solid var(--line-strong);
-		background: rgb(20 5 8 / 0.7);
+		border: 1px solid var(--hero-pill-border, var(--line-strong));
+		background: var(--hero-pill-bg);
 		font-size: var(--text-caption);
-		color: var(--gold-300);
+		color: var(--hero-kicker-fg, var(--gold-300));
 	}
 	.pre {
 		margin: var(--space-5) 0 0;
 		font-family: var(--font-head);
 		font-size: var(--text-lead);
 		letter-spacing: 0.06em;
-		color: var(--gold-300);
+		color: var(--hero-kicker-fg, var(--gold-300));
 		text-transform: uppercase;
 	}
 	.hero h1 {
@@ -365,15 +360,11 @@
 		line-height: 1.1;
 		margin: var(--space-3) 0 var(--space-4);
 		max-width: none;
-		filter: drop-shadow(0 6px 30px rgb(233 190 98 / 0.35));
-	}
-	.tagline {
-		font-size: var(--text-title);
-		color: var(--smoke-200);
-		margin: 0 auto var(--space-5);
+		filter: var(--hero-h1-shadow, drop-shadow(0 6px 30px rgb(233 190 98 / 0.35)));
 	}
 	.ctas {
 		display: flex;
+		margin-top: var(--space-4);
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-3);
@@ -401,20 +392,20 @@
 		margin-top: var(--space-6);
 		padding: 8px 8px 8px 22px;
 		border-radius: var(--radius-pill);
-		background: rgb(20 5 8 / 0.82);
-		border: 1px solid var(--line-strong);
-		color: var(--gold-300);
+		background: var(--hero-pill-bg);
+		border: 1px solid var(--hero-pill-border, var(--line-strong));
+		color: var(--hero-kicker-fg, var(--gold-300));
 	}
 	.askbar input {
 		border: 0;
 		background: transparent;
-		color: var(--smoke-50);
+		color: var(--hero-input-fg, var(--smoke-50));
 		padding: 0;
 		min-height: 46px;
 		box-shadow: none;
 	}
 	.askbar input::placeholder {
-		color: var(--smoke-400);
+		color: var(--hero-input-ph, var(--smoke-400));
 	}
 	.askbar button {
 		flex: none;
@@ -422,8 +413,8 @@
 		height: 48px;
 		border-radius: 50%;
 		border: 0;
-		background: var(--gold-grad);
-		color: var(--night-950);
+		background: var(--cta-bg, var(--gold-grad));
+		color: var(--cta-fg, var(--night-950));
 		display: grid;
 		place-items: center;
 		cursor: pointer;
@@ -437,7 +428,7 @@
 	.marquee {
 		overflow: clip;
 		contain: paint;
-		background: var(--night-950);
+		background: var(--marquee-bg);
 		border-block: 2px solid transparent;
 		border-image: var(--gold-grad) 1;
 		margin: 0;
@@ -460,11 +451,11 @@
 		font-size: clamp(1.5rem, 3vw, 2.4rem);
 		line-height: 1.7;
 		white-space: nowrap;
-		color: var(--gold-200);
+		color: var(--marquee-fg);
 	}
 	.run i {
 		font-style: normal;
-		color: var(--gold-400);
+		color: var(--marquee-star, var(--accent));
 		font-size: 0.6em;
 	}
 	@keyframes marquee {
@@ -483,15 +474,10 @@
 		background: radial-gradient(closest-side, rgb(12 3 5 / 0.6), transparent);
 		pointer-events: none;
 	}
-	.tagline {
-		text-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
-		word-break: keep-all;
-		text-wrap: balance;
-	}
 	.askl {
 		flex: none;
 		font-weight: 600;
-		color: var(--gold-300);
+		color: var(--hero-kicker-fg, var(--gold-300));
 		white-space: nowrap;
 	}
 	@media (max-width: 480px) {
@@ -599,7 +585,7 @@
 		min-height: 40px;
 		margin-top: 2px;
 		align-self: start;
-		color: var(--gold-300);
+		color: var(--accent-strong);
 		font-weight: 500;
 	}
 	.side {
@@ -646,7 +632,7 @@
 		line-height: 1.3;
 	}
 	.mval.num {
-		color: var(--gold-300);
+		color: var(--accent-strong);
 		font-variant-numeric: tabular-nums;
 	}
 	.ico {
@@ -656,7 +642,7 @@
 		height: 44px;
 		border-radius: 50%;
 		border: 1px solid var(--line-strong);
-		color: var(--gold-300);
+		color: var(--accent-strong);
 	}
 	.swatch {
 		width: 36px;
@@ -675,10 +661,14 @@
 		grid-template-columns: repeat(4, 64px);
 		gap: var(--space-2);
 	}
+	.count.days {
+		grid-template-columns: 120px !important;
+		width: auto;
+	}
 	.count div {
 		text-align: center;
 		border-radius: var(--radius-m);
-		background: rgb(0 0 0 / 0.25);
+		background: var(--bg-sunken);
 		border: 1px solid var(--line);
 		padding: var(--space-3) 0;
 	}
@@ -688,26 +678,12 @@
 		font-size: clamp(1.4rem, 2.4vw, 1.9rem);
 		font-weight: 600;
 		line-height: 1.2;
-		color: var(--gold-300);
+		color: var(--accent-strong);
 		font-variant-numeric: tabular-nums;
 	}
 	.count span {
 		font-size: var(--text-caption);
 		color: var(--fg-muted);
-	}
-
-	/* ---------- statement ---------- */
-	.statement {
-		padding-block: var(--space-7);
-	}
-	.lede {
-		font-family: var(--font-head);
-		font-size: clamp(1.15rem, 1.9vw, 1.5rem);
-		font-weight: 400;
-		line-height: 1.8;
-		max-width: 34em;
-		color: var(--smoke-200);
-		margin-inline: auto;
 	}
 
 	/* ---------- ritual ---------- */
@@ -751,8 +727,8 @@
 		width: 64px;
 		height: 64px;
 		border-radius: 50%;
-		background: radial-gradient(circle at 35% 30%, #ffe9a8, #d4a341 55%, #8f6420);
-		color: var(--night-950);
+		background: var(--orb-grad);
+		color: var(--orb-fg);
 		box-shadow: 0 0 30px rgb(233 190 98 / 0.45);
 		margin-bottom: var(--space-4);
 	}
@@ -860,7 +836,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background: linear-gradient(180deg, rgb(18 4 6 / 0.2) 10%, rgb(18 4 6 / 0.97) 75%);
+		background: var(--tile-scrim);
 	}
 	.tile::after {
 		content: '';
@@ -965,7 +941,7 @@
 	}
 	.idx {
 		font-family: var(--font-mono);
-		color: var(--gold-400);
+		color: var(--panel-accent, var(--gold-400));
 		font-size: var(--text-small);
 		padding-top: 6px;
 	}
@@ -1069,7 +1045,7 @@
 	}
 
 	.bg {
-		background: radial-gradient(80% 70% at 50% 40%, #5a1a1c, #1a0507);
+		background: var(--hero-fallback-bg, radial-gradient(80% 70% at 50% 40%, #5a1a1c, #1a0507));
 	}
 	@media (max-width: 640px) {
 		.infostrip {
@@ -1268,13 +1244,10 @@
 		/* .gold-text pads 0.75em / 0.2em; Charm tone marks rise ~0.2em above the ascent, so give that back. */
 		/* The title has no descenders, so the space under its ink is taken back as well. */
 		margin: calc(var(--g-kt) + 0.2em - 0.75em) 0 calc(var(--g-tt) - 0.45em);
-		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.85)) drop-shadow(0 8px 28px rgb(0 0 0 / 0.75));
+		filter: var(--hero-h1-shadow, drop-shadow(0 2px 3px rgb(0 0 0 / 0.85)) drop-shadow(0 8px 28px rgb(0 0 0 / 0.75)));
 	}
 	.hero .kicker {
 		margin: 0;
-	}
-	.hero .tagline {
-		margin: 0 auto var(--g-tc);
 	}
 	.hero .askbar {
 		margin-top: var(--g-ca);
@@ -1282,7 +1255,7 @@
 	}
 	.inner::before {
 		inset: 8% -20% 0;
-		background: radial-gradient(closest-side, rgb(10 2 4 / 0.78), rgb(10 2 4 / 0.35) 70%, transparent);
+		background: var(--hero-pool, radial-gradient(closest-side, rgb(10 2 4 / 0.78), rgb(10 2 4 / 0.35) 70%, transparent));
 	}
 	/* The emblem sits behind the content, not the box: the top padding is larger than the bottom. */
 	.yantra-wrap {
@@ -1331,13 +1304,13 @@
 		rotate: 45deg;
 		background: var(--gold-grad);
 		box-shadow:
-			0 0 0 4px var(--night-950),
-			0 0 0 5px rgb(212 163 65 / 0.6);
+			0 0 0 4px var(--bg),
+			0 0 0 5px var(--line-strong);
 	}
 
 	/* 1 · Ritual: a parchment leaf with lotus-scalloped edges, the page's brightest moment. */
 	.ritual {
-		background: linear-gradient(180deg, var(--parchment-100), var(--parchment-200));
+		background: var(--ritual-bg);
 		padding-block: clamp(72px, 9vw, 120px);
 		-webkit-mask:
 			radial-gradient(14px at 50% 0, #0000 98%, #000) top / 28px 51% repeat-x,
@@ -1348,26 +1321,34 @@
 	}
 	.ritual h2 {
 		background: none;
-		color: var(--lacquer-600);
+		color: var(--ritual-title);
 		filter: none;
 	}
+	.ritual .more {
+		color: var(--ritual-accent);
+		border-color: var(--ritual-accent);
+	}
+	.ritual .more:hover {
+		background: var(--ritual-card-bg);
+		color: var(--ritual-accent);
+	}
 	.ritual .eyebrow {
-		color: var(--lacquer-600);
+		color: var(--ritual-accent);
 	}
 	.ritual .steps li {
-		background: var(--parchment-50);
-		border-color: #d9bf8a;
+		background: var(--ritual-card-bg);
+		border-color: var(--ritual-card-border);
 		box-shadow: 0 6px 18px -10px rgb(143 100 32 / 0.35);
 	}
 	.ritual .steps h3 {
-		color: var(--ink-900);
+		color: var(--ritual-text);
 	}
 	.ritual .steps p,
 	.ritual .note {
-		color: var(--ink-500);
+		color: var(--ritual-muted);
 	}
 	.ritual .no {
-		color: rgb(163 20 31 / 0.55);
+		color: var(--ritual-accent);
 	}
 
 	/* 2 · Places: an inset lacquered-wood panel, darker than the page so the photos glow. */
@@ -1376,14 +1357,27 @@
 		margin-block: var(--space-7);
 		border-radius: 28px;
 		padding-block: clamp(48px, 6vw, 88px);
-		background:
-			radial-gradient(120% 70% at 50% 0, rgb(160 60 40 / 0.22), transparent 70%),
-			linear-gradient(180deg, #2e1210, #1d0a09);
-		border: 1px solid rgb(212 163 65 / 0.7);
+		background: var(--panel-bg);
+		border: 1px solid var(--panel-border);
 		box-shadow:
-			inset 0 0 0 8px #241010,
-			inset 0 0 0 9px rgb(212 163 65 / 0.4),
-			0 30px 60px -30px #000;
+			inset 0 0 0 8px var(--panel-inset),
+			inset 0 0 0 9px var(--panel-inner-border),
+			0 30px 60px -30px rgb(0 0 0 / 0.55);
+		color: var(--panel-fg);
+	}
+	.hscroll h2,
+	.hscroll .eyebrow {
+		color: var(--panel-heading);
+	}
+	.hscroll .hs-card {
+		color: var(--panel-fg);
+	}
+	.hscroll .hs-meta p {
+		color: var(--panel-muted);
+	}
+	.hscroll :global(.btn.quiet) {
+		color: var(--panel-fg);
+		border-color: var(--panel-border);
 	}
 
 	/* 3 · Wish: a vermilion lacquer band with slanted edges, the page's call to action. */
@@ -1395,10 +1389,10 @@
 			radial-gradient(circle, rgb(246 216 139 / 0.07) 0 2px, transparent 3px) 0 0 / 34px 34px,
 			var(--lacquer-grad);
 		clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%);
-		color: #fbe9e0;
+		color: var(--wish-fg);
 	}
 	.wish-cta .muted {
-		color: rgb(251 233 224 / 0.82);
+		color: var(--wish-muted);
 	}
 	.wish-cta .eyebrow {
 		color: var(--gold-200);

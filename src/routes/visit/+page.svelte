@@ -12,7 +12,7 @@
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import { i18n, t, tr } from '#lib/i18n.svelte.ts';
 	import { resource } from '#lib/resource.svelte.ts';
-	import { directionsUrl } from '#lib/util.ts';
+	import { directionsUrl, trackEvent } from '#lib/util.ts';
 	import { photos } from '#lib/photos.ts';
 	import { reveal } from '#lib/motion.ts';
 	import PageHead from '#lib/components/PageHead.svelte';
@@ -30,7 +30,7 @@
 		return () => clearInterval(id);
 	});
 	const openNow = $derived.by(() => {
-		const m = shrine?.open_hours?.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+		const m = shrine?.open_hours?.th?.match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
 		if (!m) return null;
 		const mins = now.getHours() * 60 + now.getMinutes();
 		return mins >= +m[1] * 60 + +m[2] && mins < +m[3] * 60 + +m[4];
@@ -51,7 +51,7 @@
 			dress: 'การแต่งกาย',
 			dressText: ['แต่งกายสุภาพ เสื้อมีแขน', 'กางเกงหรือกระโปรงคลุมเข่า', 'ถอดรองเท้าก่อนขึ้นศาล', 'ถอดหมวกและแว่นกันแดด'],
 			offer: 'ของไหว้',
-			offerText: ['ธูป 9 ดอก และเทียน 1 คู่', 'ดอกไม้ (ดาวเรืองหรือกุหลาบ)', 'ผลไม้มงคล เช่น ส้ม กล้วย', 'น้ำเปล่าหรือน้ำแดง'],
+			offerText: ['ธูป 3 ดอก และเทียน 1 คู่ (ไม่บังคับจำนวน)', 'ดอกไม้ (ดาวเรืองหรือกุหลาบ)', 'ผลไม้มงคล เช่น ส้ม กล้วย', 'น้ำเปล่าหรือน้ำแดง'],
 			etiquette: 'มารยาท',
 			etiquetteText: ['พูดเสียงเบา ไม่ส่งเสียงดัง', 'ขออนุญาตก่อนถ่ายภาพในศาล', 'ไม่ชี้เท้าไปทางองค์เจ้าพ่อ', 'ปักธูปในกระถาง ดับเทียนให้เรียบร้อย'],
 			contact: 'ติดต่อ',
@@ -73,7 +73,7 @@
 			dress: '着装',
 			dressText: ['穿着得体，有袖上衣', '裤子或裙子过膝', '进入神祠前脱鞋', '摘下帽子和墨镜'],
 			offer: '供品',
-			offerText: ['香 9 支、蜡烛 1 对', '鲜花（万寿菊或玫瑰）', '吉祥水果，如橙子、香蕉', '清水或红色饮料'],
+			offerText: ['香 3 支、蜡烛 1 对（数量不作强制要求）', '鲜花（万寿菊或玫瑰）', '吉祥水果，如橙子、香蕉', '清水或红色饮料'],
 			etiquette: '礼仪',
 			etiquetteText: ['轻声说话', '在神祠内拍照前先征得同意', '不要用脚指向神像', '香插入香炉，蜡烛熄灭整齐'],
 			contact: '联系',
@@ -95,7 +95,7 @@
 			dress: 'What to wear',
 			dressText: ['Modest clothing, sleeves on', 'Trousers or skirt below the knee', 'Remove shoes before entering', 'Take off hats and sunglasses'],
 			offer: 'Offerings',
-			offerText: ['9 incense sticks and a pair of candles', 'Flowers (marigold or rose)', 'Auspicious fruit such as oranges or bananas', 'Water or red soda'],
+			offerText: ['3 incense sticks and a pair of candles (the number is not a rule)', 'Flowers (marigold or rose)', 'Auspicious fruit such as oranges or bananas', 'Water or red soda'],
 			etiquette: 'Etiquette',
 			etiquetteText: ['Keep your voice low', 'Ask before taking photos inside', 'Never point your feet at the deity', 'Place incense in the urn; put candles out neatly'],
 			contact: 'Contact',
@@ -110,13 +110,13 @@
 <PageHead section={t('nav.visit')} title={l.title} lead={l.lead} photo={photos.hero} />
 
 <div class="wrap page">
-	<Status loading={places.loading} error={places.error} />
+	<Status loading={places.loading} error={places.error} code={places.code} retry={places.reload} />
 	{#if shrine}
 		{@const s = shrine}
 		<section class="top" use:reveal={{ children: true }}>
 			<div class="card lux hours">
 				<h2 class="h"><Clock size={22} /> {l.hours}</h2>
-				<p class="big num">{s.open_hours || '—'}</p>
+				<p class="big num">{tr(s.open_hours) || '—'}</p>
 				{#if openNow !== null}
 					<p class="state" class:on={openNow} role="status"><span class="dot"></span>{openNow ? l.open : l.closed}</p>
 				{/if}
@@ -127,8 +127,8 @@
 				<h2 class="h"><Footprints size={22} /> {l.getThere}</h2>
 				<p class="muted">{tr(s.name)}</p>
 				<div class="row">
-					<a class="btn" href={directionsUrl(s.lat, s.lon, 'walking')} target="_blank" rel="noopener noreferrer"><Footprints size={18} /> {l.walk}</a>
-					<a class="btn quiet" href={directionsUrl(s.lat, s.lon, 'driving')} target="_blank" rel="noopener noreferrer"><Car size={18} /> {l.drive}</a>
+					<a class="btn" href={directionsUrl(s.lat, s.lon, 'walking')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(s.name), i18n.lang)}><Footprints size={18} /> {l.walk}</a>
+					<a class="btn quiet" href={directionsUrl(s.lat, s.lon, 'driving')} target="_blank" rel="noopener noreferrer" onclick={() => trackEvent('map_click', tr(s.name), i18n.lang)}><Car size={18} /> {l.drive}</a>
 				</div>
 				<h3 class="h small-h"><ParkingCircle size={20} /> {l.parking}</h3>
 				<p>{l.parkingText}</p>
@@ -148,8 +148,9 @@
 			{/each}
 		</section>
 
-		{#if s.contact}
-			<p class="contact"><Phone size={18} /> {l.contact}: <a href="tel:{s.contact.replace(/[^\d+]/g, '')}">{s.contact}</a></p>
+		{#if tr(s.contact)}
+			{@const phone = tr(s.contact).replace(/[^\d+]/g, '')}
+			<p class="contact"><Phone size={18} /> {l.contact}: {#if phone.length >= 9}<a href="tel:{phone}">{tr(s.contact)}</a>{:else}{tr(s.contact)}{/if}</p>
 		{/if}
 
 		<nav class="next">
@@ -239,7 +240,9 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		flex-wrap: wrap;
+	}
+	.contact :global(svg) {
+		flex: none;
 	}
 	.next {
 		display: grid;

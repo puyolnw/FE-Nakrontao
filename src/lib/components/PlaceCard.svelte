@@ -3,6 +3,7 @@
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import { t, tx, tr } from '#lib/i18n.svelte.ts';
 	import { reveal } from '#lib/motion.ts';
+	import { plainExcerpt } from '#lib/util.ts';
 	import type { Place } from '#lib/types.ts';
 	import Thumb from './Thumb.svelte';
 
@@ -16,15 +17,18 @@
 	</div>
 	<div class="body">
 		<h3>{tr(p.name)}</h3>
-		<p class="desc small muted">{tr(p.description)}</p>
+		<p class="desc small muted">{plainExcerpt(tr(p.description))}</p>
 		<div class="meta">
 			<span><Clock size={14} /> {p.visit_minutes} {t('common.minutes')}</span>
-			{#if km !== null}<span><MapPin size={14} /> {km.toFixed(1)} {t('place.km')}</span>{:else if p.open_hours}<span>{p.open_hours}</span>{/if}
+			{#if km !== null}<span><MapPin size={14} /> {km.toFixed(1)} {t('place.km')}</span>{:else if tr(p.open_hours)}<span>{tr(p.open_hours)}</span>{/if}
 		</div>
 	</div>
 </a>
 
 <style>
+	.media {
+		aspect-ratio: 4 / 3;
+	}
 	.media :global(.thumb) {
 		border: 0;
 		height: 100%;

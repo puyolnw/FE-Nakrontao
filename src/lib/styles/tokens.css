@@ -84,8 +84,7 @@
 }
 
 /* ---------- Semantic: night (default) ---------- */
-:root,
-.dark {
+:root {
 	--bg: var(--night-950);
 	--bg-raised: var(--night-900);
 	--bg-sunken: var(--night-800);
@@ -120,8 +119,8 @@
 	color-scheme: dark;
 }
 .dark {
-	background: var(--bg);
-	color: var(--fg);
+	background: var(--footer-bg, var(--bg));
+	color: var(--footer-fg, var(--fg));
 }
 
 /* ---------- Semantic: parchment (light) ---------- */

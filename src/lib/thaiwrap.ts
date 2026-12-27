@@ -73,7 +73,8 @@ function overflows(el: Element): boolean {
 function apply(root: ParentNode) {
 	const els = [...root.querySelectorAll(SELECTOR)];
 	for (const el of els) {
-		if (loose.has(el)) continue;
+		// Text being edited must stay exactly as typed.
+		if (loose.has(el) || el.closest('[contenteditable]')) continue;
 		for (const t of texts(el)) {
 			const next = glue(t.data);
 			if (next !== t.data) t.data = next;
@@ -81,7 +82,7 @@ function apply(root: ParentNode) {
 	}
 	// Body text: only the fixed phrases.
 	for (const el of root.querySelectorAll('main p, main li, main dd')) {
-		if (el.closest(SELECTOR)) continue;
+		if (el.closest(SELECTOR) || el.closest('[contenteditable]')) continue;
 		for (const t of texts(el)) {
 			const next = gluePhrases(t.data);
 			if (next !== t.data) t.data = next;

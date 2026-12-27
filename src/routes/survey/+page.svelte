@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
 	import { photos } from '#lib/photos.ts';
 	import { i18n, t, tx, tr } from '#lib/i18n.svelte.ts';
+	import { faultLine } from '#lib/fault.ts';
 	import { api, ApiError } from '#lib/api.ts';
 	import { resource } from '#lib/resource.svelte.ts';
 	import { site } from '#lib/settings.svelte.ts';
@@ -23,6 +25,7 @@
 	let visitor = $state('');
 	let comment = $state('');
 	let done = $state(false);
+	let thanks = $state<HTMLElement>();
 	let err = $state('');
 	let busy = $state(false);
 
@@ -42,8 +45,11 @@
 			if (visitor) respondent.visitor_type = visitor;
 			await api.post('/api/v1/survey', { lang: i18n.lang, consent, respondent, answers, comment });
 			done = true;
+			await tick();
+			thanks?.focus({ preventScroll: true });
+			thanks?.scrollIntoView({ block: 'center' });
 		} catch (e) {
-			err = e instanceof ApiError ? e.message : t('common.error');
+			err = faultLine(e instanceof ApiError && e.status !== 400 ? e.status : 500);
 		} finally {
 			busy = false;
 		}
@@ -53,7 +59,9 @@
 <PageHead section={t('about.survey')} title={t('survey.title')} lead={t('lead.survey')} photo="" />
 <div class="wrap section narrow">
 	{#if done}
-		<p class="notice">{t('survey.thanks')}</p>
+		<p class="notice" role="status" tabindex="-1" bind:this={thanks}>{t('survey.thanks')}</p>
+	{:else if !consent && (qs.error || !site.value.consent)}
+		<Status loading={!qs.error} error={qs.error} code={qs.code} retry={qs.reload} />
 	{:else if !consent}
 		<!-- Research consent first (scope 8.8); nothing is collected before this. -->
 		<div class="consent lux">
@@ -65,7 +73,7 @@
 			{#if !agree}<p class="hint">{t('survey.hint')}</p>{/if}
 		</div>
 	{:else}
-		<Status loading={qs.loading} error={qs.error} empty={qs.data?.length === 0} />
+		<Status loading={qs.loading} error={qs.error} code={qs.code} retry={qs.reload} empty={qs.data?.length === 0} />
 		<form class="lux sform" onsubmit={submit}>
 			<p class="small muted">{t('survey.scale')}</p>
 			<fieldset class="who">
