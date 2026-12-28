@@ -26,7 +26,7 @@ const csp = [
 ].join('; ');
 
 // Addresses the app has a page for; anything else still gets the app, which draws "not found", but with status 404.
-const known = '^/(|index\\.html|(about|articles|ask|calendar|settings|community|guide|history|places|plan|visit|wish)(/.*)?|admin(/(login|users|settings|audit|account|c/.*))?)/?$';
+const known = '^/(|index\\.html|(about|articles|ask|calendar|settings|community|guide|history|places|plan|visit|wish)(/.*)?|admin(/(login|users|settings|audit|account|ai-usage|feedback|c/.*))?)/?$';
 
 const caddyfile = `{
 	admin off
