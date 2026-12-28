@@ -71,7 +71,7 @@
 <div class="head">
 	<div>
 		<h1>ผู้ใช้งานระบบหลังบ้าน</h1>
-		<p class="small muted">ผู้ดูแลระบบ: จัดการผู้ใช้ ตั้งค่า & ภาพหน้าแรก · ผู้จัดการเนื้อหา: เพิ่ม/แก้ไขเนื้อหาและดูรายงาน</p>
+		<p class="small muted">ผู้ดูแลระบบ: จัดการผู้ใช้ ตั้งค่า & ภาพหน้าแรก ลิงก์แบบประเมิน และการใช้ AI · ผู้จัดการเนื้อหา: เพิ่ม/แก้ไขเนื้อหาและดูแดชบอร์ด</p>
 	</div>
 	<button type="button" class="btn accent" disabled={editing !== null && !editing.id} onclick={() => leave() && ((editing = { role: 'editor', active: true, email: '', name: '', password: '' }), (showPw = false), (err = ''), show('form.edit'))}>
 		<Plus size={16} /> เพิ่มผู้ใช้

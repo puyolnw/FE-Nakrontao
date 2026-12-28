@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Click or drag to set coordinates, so editors never have to type latitude and longitude.
 	import 'leaflet/dist/leaflet.css';
+	import GeoFinder from './GeoFinder.svelte';
 	import type { Map as LMap, CircleMarker } from 'leaflet';
 
 	let { lat = $bindable(), lon = $bindable() }: { lat: unknown; lon: unknown } = $props();
@@ -43,6 +44,15 @@
 </script>
 
 <div class="wrap">
+	<GeoFinder
+		{lat}
+		{lon}
+		onpick={(la, lo) => {
+			lat = la;
+			lon = lo;
+			map?.setView([la, lo], 17);
+		}}
+	/>
 	<span class="hint">{has ? 'กดบนแผนที่เพื่อย้ายหมุด' : 'ยังไม่ได้ปักหมุด กดบนแผนที่ตรงจุดที่ตั้ง'}<span class="touch"> · ใช้สองนิ้วเลื่อนแผนที่</span></span>
 	<div class="map" bind:this={el} role="application" aria-label="แผนที่สำหรับปักหมุด"></div>
 </div>

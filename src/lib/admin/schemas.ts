@@ -34,6 +34,15 @@ const kindOpts = [
 	{ value: 'practice', label: 'ข้อปฏิบัติ' },
 	{ value: 'community', label: 'ชุมชน' }
 ];
+const faqOpts = [
+	{ value: 'history', label: 'ประวัติศาสตร์' },
+	{ value: 'belief', label: 'ความเชื่อ' },
+	{ value: 'ritual', label: 'พิธีกรรม' },
+	{ value: 'event', label: 'กิจกรรม/เทศกาล' },
+	{ value: 'travel', label: 'การเดินทาง' },
+	{ value: 'community', label: 'ชุมชน' },
+	{ value: 'other', label: 'อื่นๆ' }
+];
 const catOpts = [
 	{ value: 'sacred', label: 'ศักดิ์สิทธิ์' },
 	{ value: 'history', label: 'ประวัติศาสตร์' },
@@ -230,7 +239,7 @@ export const schemas: Record<string, Schema> = {
 			{ key: 'published', label: 'เผยแพร่' }
 		],
 		fields: [
-			{ key: 'category', label: 'หมวด', type: 'text' },
+			{ key: 'category', label: 'หมวด', type: 'select', options: faqOpts },
 			{ key: 'question', label: 'คำถาม', type: 'i18n', required: true },
 			{ key: 'answer', label: 'คำตอบมาตรฐาน', type: 'i18n', long: true, required: true },
 			{ key: 'doc_code', label: 'รหัสเอกสารอ้างอิง', type: 'text' },
@@ -239,6 +248,6 @@ export const schemas: Record<string, Schema> = {
 			{ key: 'stage', label: 'สถานะเมื่อไม่แสดงบนเว็บ', type: 'state' },
 			{ key: 'publish_at', label: 'ตั้งเวลาเผยแพร่ล่วงหน้า (เว้นว่าง = เผยแพร่ทันที)', type: 'datetime', nullable: true }
 		],
-		defaults: { category: '', question: { th: '' }, answer: { th: '' }, doc_code: '', reviewer: '', published: false, stage: 'draft', publish_at: null }
+		defaults: { category: 'other', question: { th: '' }, answer: { th: '' }, doc_code: '', reviewer: '', published: false, stage: 'draft', publish_at: null }
 	}
 };

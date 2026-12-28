@@ -133,6 +133,8 @@ export interface Citation {
 
 export interface ChatAnswer {
 	id: number;
+	/** The language the visitor typed in; it may differ from the site's. */
+	lang?: 'th' | 'zh' | 'en';
 	answer: string;
 	citations: Citation[];
 	/** An article to read next, sent when no article was cited. */
@@ -166,6 +168,7 @@ export interface SiteSettings {
 	site?: { name?: I18n; tagline?: I18n; contact?: string; survey_url?: string; hero_url?: string; logo_url?: string };
 	privacy?: I18n;
 	consent?: I18n;
+	feedback?: { url?: string }; // outside evaluation form, shown in the footer
 }
 
 export interface Pin {

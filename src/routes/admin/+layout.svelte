@@ -17,6 +17,8 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Menu from '@lucide/svelte/icons/menu';
 	import X from '@lucide/svelte/icons/x';
+	import Gauge from '@lucide/svelte/icons/gauge';
+	import QrCode from '@lucide/svelte/icons/qr-code';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -94,6 +96,8 @@
 			title: 'ระบบ',
 			items: [
 				{ href: '/admin/users', label: 'ผู้ใช้งาน', icon: Users, admin: true },
+				{ href: '/admin/feedback', label: 'ลิงก์แบบประเมิน', icon: QrCode, admin: true },
+				{ href: '/admin/ai-usage', label: 'การใช้ AI', icon: Gauge, admin: true },
 				{ href: '/admin/settings', label: 'ตั้งค่า & ภาพหน้าแรก', icon: Settings, admin: true },
 				{ href: '/admin/audit', label: 'ประวัติการแก้ไข', icon: History, admin: true },
 				{ href: '/admin/account', label: 'บัญชีของฉัน', icon: UserCircle }
