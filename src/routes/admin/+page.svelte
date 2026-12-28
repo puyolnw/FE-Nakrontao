@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import Download from '@lucide/svelte/icons/download';
+	import { catName } from '#lib/admin/labels.ts';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
@@ -44,8 +45,6 @@
 	};
 	const dash = resource<Dash>(() => `/api/v1/admin/dashboard${qs({ from, to })}`);
 	const langName = (k: string) => ({ th: 'ไทย', zh: '中文', en: 'English' })[k] ?? k;
-	const catName = (k: string) =>
-		({ ritual: 'พิธีกรรม/การสักการะ', history: 'ประวัติ/ตำนาน', event: 'กิจกรรม/เทศกาล', travel: 'การเดินทาง', community: 'ร้านค้า/ที่พัก', other: 'อื่นๆ' })[k] ?? k;
 	const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 	const exportUrl = (kind: string) => `/api/v1/admin/export/${kind}${qs({ from, to })}`;
 

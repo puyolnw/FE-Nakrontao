@@ -18,7 +18,7 @@
 
 <label class="field">ตั้งแต่<input type="date" bind:value={a} min={FIRST} max={today} /></label>
 <label class="field">ถึง<input type="date" bind:value={b} min={FIRST} max={today} /></label>
-<span class="note" class:bad={problem} role={problem ? 'alert' : undefined}>{problem || `${thai(a)} – ${thai(b)}`}</span>
+<span class="note" class:bad={problem} role={problem ? 'alert' : undefined}>{problem ? `${problem} ตอนนี้ยังแสดง ${thai(from)} – ${thai(to)}` : `${thai(a)} – ${thai(b)}`}</span>
 
 <style>
 	.note {

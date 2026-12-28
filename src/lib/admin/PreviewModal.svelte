@@ -41,6 +41,9 @@
 	let lang = $state<Lang>('th');
 
 	const thaiRe = /[\u0e00-\u0e7f]/;
+	// Letters of a script that belongs in neither translation, and braces that are not formatting.
+	const strayRe = { th: /(?!)/, zh: /[^\P{L}\p{Script=Han}\p{Script=Latin}\p{Script=Thai}]/u, en: /[^\P{L}\p{Script=Latin}\p{Script=Thai}]/u };
+	const braceRe = /\{\{(?!\/\}|br\}|(?:b|i|u|hl|s\d+|c-|f-|link=)[^{}]*\})[^{}]*\}\}/;
 
 	const i18nVal = (key: string, l: Lang): string => {
 		const v = form[key];
@@ -65,6 +68,8 @@
 			} else if (l !== 'th' && val && thaiRe.test(val)) {
 				out.push(`ช่อง "${f.label}" ยังมีอักษรไทยปนอยู่`);
 			}
+			if (strayRe[l].test(val)) out.push(`ช่อง "${f.label}" มีอักษรภาษาอื่นปนอยู่`);
+			if (braceRe.test(val)) out.push(`ช่อง "${f.label}" มีเครื่องหมาย {{ }} ที่ทำให้คำหายไป`);
 		}
 		if (schema.path === 'shops' && Array.isArray(form.sellers)) {
 			const sellers = form.sellers as { name?: string; note?: I18n | null; hours?: I18n | null }[];
@@ -140,9 +145,9 @@
 						{#each allWarnings[lang] as w, i (i)}<li>{w}</li>{/each}
 					</ul>
 				</div>
-			{:else if lang !== 'th'}
-				<div class="banner ok">✓ ข้อความภาษา {lang.toUpperCase()} ครบถ้วน ไม่มีคำไทยหลงเหลือ</div>
-			{:else}
+			{:else if lang !== 'th' && !translateErr}
+				<div class="banner ok">✓ ข้อความภาษา {lang.toUpperCase()} ครบทุกช่อง ไม่มีอักษรภาษาอื่นปน อ่านตรวจความหมายและชื่อก่อนเผยแพร่</div>
+			{:else if lang === 'th'}
 				<div class="banner ok">✓ ข้อความภาษาไทยครบถ้วนพร้อมเผยแพร่</div>
 			{/if}
 

@@ -373,21 +373,27 @@
 				}
 			}
 			if (schema.path === 'shops' && Array.isArray(form.sellers)) {
-				(form.sellers as { note?: I18n | null }[]).forEach((s, idx) => {
-					const th = String(s?.note?.th ?? '').trim();
-					if (!th) return;
-					if (overwrite || !String(s?.note?.zh ?? '').trim() || !String(s?.note?.en ?? '').trim()) {
-						fields[`seller_note_${idx}`] = th;
+				(form.sellers as Record<'note' | 'hours', I18n | null | undefined>[]).forEach((s, idx) => {
+					for (const part of ['note', 'hours'] as const) {
+						const th = String(s?.[part]?.th ?? '').trim();
+						if (th && (overwrite || !String(s?.[part]?.zh ?? '').trim() || !String(s?.[part]?.en ?? '').trim())) fields[`seller_${part}_${idx}`] = th;
 					}
 				});
 			}
 			if (Object.keys(fields).length === 0) {
-				translateMsg = 'ทุกช่องมีคำแปลภาษาจีนและอังกฤษครบแล้ว (กด "แปลใหม่ทั้งหมด" หากต้องการเขียนทับ)';
+				translateMsg = 'ทุกช่องมีคำแปลภาษาจีนและอังกฤษครบแล้ว ถ้าต้องการเขียนทับ กดดูตัวอย่าง 3 ภาษา แล้วกด “แปลใหม่ทั้งหมด”';
 				return;
 			}
-			const r = await api.post<{ translations: Record<string, { zh?: string; en?: string }>; provider: string }>(
+			// The translation being replaced goes along, so that names keep their spelling.
+			const current: Record<string, Record<string, string>> = {};
+			for (const key of Object.keys(fields)) {
+				const v = form[key] as I18n | undefined;
+				const old = Object.fromEntries((['zh', 'en'] as const).flatMap((l) => (v?.[l] ? [[l, String(v[l])]] : [])));
+				if (Object.keys(old).length) current[key] = old;
+			}
+			const r = await api.post<{ translations: Record<string, { zh?: string; en?: string }>; doubts?: string[] }>(
 				'/api/v1/admin/translate',
-				{ source_lang: 'th', target_langs: ['zh', 'en'], fields }
+				{ source_lang: 'th', target_langs: ['zh', 'en'], fields, current }
 			);
 			const tr = r.translations ?? {};
 			for (const f of schema.fields) {
@@ -401,20 +407,23 @@
 			}
 			if (schema.path === 'shops' && Array.isArray(form.sellers)) {
 				form.sellers = (form.sellers as Record<string, unknown>[]).map((s, idx) => {
-					const t = tr[`seller_note_${idx}`];
-					if (!t) return s;
-					const curNote = (s.note && typeof s.note === 'object' ? (s.note as I18n) : {}) as I18n;
-					return {
-						...s,
-						note: {
-							...curNote,
-							zh: overwrite || !String(curNote.zh ?? '').trim() ? (t.zh ?? curNote.zh ?? '') : curNote.zh,
-							en: overwrite || !String(curNote.en ?? '').trim() ? (t.en ?? curNote.en ?? '') : curNote.en
-						}
-					};
+					const out = { ...s };
+					for (const part of ['note', 'hours']) {
+						const t = tr[`seller_${part}_${idx}`];
+						if (!t) continue;
+						const cur = (s[part] && typeof s[part] === 'object' ? s[part] : {}) as I18n;
+						out[part] = {
+							...cur,
+							zh: overwrite || !String(cur.zh ?? '').trim() ? (t.zh ?? cur.zh ?? '') : cur.zh,
+							en: overwrite || !String(cur.en ?? '').trim() ? (t.en ?? cur.en ?? '') : cur.en
+						};
+					}
+					return out;
 				});
 			}
-			translateMsg = `แปลภาษาอัตโนมัติสำเร็จ (${r.provider}) — สามารถกดดูตัวอย่าง 3 ภาษาเพื่อตรวจและปรับแก้คำก่อนเผยแพร่ได้ทันที`;
+			const doubts = (r.doubts ?? []).map((k) => schema!.fields.find((f) => f.key === k)?.label ?? 'ข้อมูลผู้ขาย');
+			if (doubts.length) translateErr = `แปลแล้ว แต่ช่อง ${[...new Set(doubts)].join(', ')} ภาษาจีนหรืออังกฤษอาจไม่ครบ มีหัวข้อเกิน หรือมีอักษรแปลกปน อ่านเทียบกับภาษาไทยก่อนเผยแพร่ หรือกดแปลใหม่`;
+			else translateMsg = 'แปลภาษาอัตโนมัติแล้ว กดดูตัวอย่าง 3 ภาษาเพื่ออ่านตรวจชื่อคนและชื่อสินค้าก่อนเผยแพร่';
 		} catch (e) {
 			translateErr = e instanceof ApiError ? e.message : 'แปลภาษาอัตโนมัติไม่สำเร็จ';
 		} finally {

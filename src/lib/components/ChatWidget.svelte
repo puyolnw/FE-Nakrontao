@@ -17,16 +17,18 @@
 	}
 
 	// Random per-tab id: lets the visitor rate their own answers without any account or cookie.
-	const sessionId = (() => {
+	function session(fresh = false) {
+		const id = crypto.randomUUID();
 		try {
-			const k = 'chat_sid';
-			let v = sessionStorage.getItem(k);
-			if (!v) sessionStorage.setItem(k, (v = crypto.randomUUID()));
-			return v;
+			const v = fresh ? null : sessionStorage.getItem('chat_sid');
+			if (v) return v;
+			sessionStorage.setItem('chat_sid', id);
 		} catch {
-			return crypto.randomUUID();
+			/* storage blocked: the id lives as long as the page */
 		}
-	})();
+		return id;
+	}
+	let sessionId = session();
 
 	let turns = $state<Turn[]>([]);
 	let q = $state('');
@@ -99,6 +101,7 @@
 	function reset() {
 		if (busy) return;
 		turns = [];
+		sessionId = session(true); // the study counts this as a new conversation
 		input?.focus();
 	}
 
@@ -113,7 +116,8 @@
 		if (matchMedia('(max-width: 639px)').matches) closeChat();
 	}
 
-	const examples = $derived([t('ask.ex1'), t('ask.ex2'), t('ask.ex3')]);
+	const examplesIn = (l?: ChatAnswer['lang']) => [t('ask.ex1', l), t('ask.ex2', l), t('ask.ex3', l)];
+	const examples = $derived(examplesIn());
 	// Strip internal KB/FAQ citation codes (e.g. [K-001], [FAQ-2]) from public-facing answers.
 	const stripCodes = (s: string) =>
 		s
@@ -166,13 +170,13 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && chat.open && closeChat()} />
 
-{#snippet sources(label: string, list: Citation[])}
+{#snippet sources(label: string, list: Citation[], lang?: ChatAnswer['lang'])}
 	<div class="cites">
 		<span class="cites-label">{label}</span>
 		{#each uniqueCites(list) as c (c.url ?? c.doc_code)}
 			{@const href = sitePath(c.url)}
 			{#if href}
-				<a class="cite" {href} onclick={follow}>{c.title}{#if c.kind === 'belief'} · <em>{tx('kind.belief')}</em>{/if}</a>
+				<a class="cite" {href} onclick={follow}>{c.title}{#if c.kind === 'belief'} · <em>{tx('kind.belief', lang)}</em>{/if}</a>
 			{:else}
 				<span class="cite">{c.title}</span>
 			{/if}
@@ -231,23 +235,23 @@
 									{#each paragraphs(stripCodes(turn.a.answer)) as p, j (j)}<p>{p}</p>{/each}
 								</div>
 								{#if turn.a.general}
-									<div class="cites"><span class="cite general">{t('ask.general')}</span></div>
+									<div class="cites"><span class="cite general">{t('ask.general', turn.a.lang)}</span></div>
 								{/if}
 								{#if !turn.a.refused && turn.a.citations.length}
-									{@render sources(t('ask.sources'), turn.a.citations)}
-									{#if turn.a.related?.length}{@render sources(t('ask.readMore'), turn.a.related)}{/if}
+									{@render sources(t('ask.sources', turn.a.lang), turn.a.citations, turn.a.lang)}
+									{#if turn.a.related?.length}{@render sources(t('ask.readMore', turn.a.lang), turn.a.related, turn.a.lang)}{/if}
 								{/if}
 								<div class="tools">
-									<button class="tool" onclick={() => copy(i)} aria-label={t('ask.copy')} title={t('ask.copy')}>
+									<button class="tool" onclick={() => copy(i)} aria-label={t('ask.copy', turn.a.lang)} title={t('ask.copy', turn.a.lang)}>
 										{@render icon(turn.copied ? 'M5 12l5 5L20 7' : 'M9 9h11v11H9zM5 15H4V4h11v1', 15)}
 									</button>
 									{#if turn.voted}
-										<span class="thanks">{t('ask.thanks')}</span>
+										<span class="thanks">{t('ask.thanks', turn.a.lang)}</span>
 									{:else}
-										<button class="tool" onclick={() => vote(i, true)} aria-label={t('ask.helpful')} title={t('ask.helpful')}>
+										<button class="tool" onclick={() => vote(i, true)} aria-label={t('ask.helpful', turn.a.lang)} title={t('ask.helpful', turn.a.lang)}>
 											{@render icon('M7 11v9H4v-9h3Zm0 0 4-8a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 19H7', 15)}
 										</button>
-										<button class="tool" onclick={() => vote(i, false)} aria-label={t('ask.notHelpful')} title={t('ask.notHelpful')}>
+										<button class="tool" onclick={() => vote(i, false)} aria-label={t('ask.notHelpful', turn.a.lang)} title={t('ask.notHelpful', turn.a.lang)}>
 											{@render icon('M17 13V4h3v9h-3Zm0 0-4 8a2 2 0 0 1-2-2v-4H6a2 2 0 0 1-2-2.3l1.2-6A2 2 0 0 1 7.2 5H17', 15)}
 										</button>
 									{/if}
@@ -255,20 +259,20 @@
 
 								{#if i === turns.length - 1}
 									{#if !turn.a.refused}
-										<nav class="go" aria-label={t('ask.go')}>
-											<p class="label">{t('ask.go')}</p>
+										<nav class="go" aria-label={t('ask.go', turn.a.lang)}>
+											<p class="label">{t('ask.go', turn.a.lang)}</p>
 											{#each sectionsFor(turn.a) as s (s.href)}
 												<a class="go-card" href={s.href} onclick={follow}>
 													<span class="go-icon">{@render icon(icons[s.icon], 18)}</span>
-													<span class="go-text">{t(s.label)}</span>
+													<span class="go-text">{t(s.label, turn.a.lang)}</span>
 													<span class="go-arrow">{@render icon(icons.arrow, 15)}</span>
 												</a>
 											{/each}
 										</nav>
 									{/if}
-									{@const next = turn.a.refused || !turn.a.suggestions?.length ? examples : turn.a.suggestions}
+									{@const next = turn.a.refused || !turn.a.suggestions?.length ? examplesIn(turn.a.lang) : turn.a.suggestions}
 									<div class="related">
-										<p class="label">{turn.a.refused ? t('ask.examples') : t('ask.related')}</p>
+										<p class="label">{turn.a.refused ? t('ask.examples', turn.a.lang) : t('ask.related', turn.a.lang)}</p>
 										{#each next as s (s)}
 											<button disabled={busy} onclick={() => send(s)}><span>{s}</span>{@render icon(icons.plus, 15)}</button>
 										{/each}

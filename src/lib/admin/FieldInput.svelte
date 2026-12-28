@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { formLang } from './form-lang.svelte.ts';
 	import { safeUrl, youtubeId } from '#lib/util.ts';
+	import GeoFinder from './GeoFinder.svelte';
 	import RichEditor from './RichEditor.svelte';
 	import DateTimePick from './DateTimePick.svelte';
 	import { uploadImages, uploadVideoFile } from './upload.ts';
@@ -92,6 +93,7 @@
 	type SellerRow = { name: string; village: string; phone: string; line: string; wechat: string; hours: I18n | null; lat: number | null; lon: number | null; note: I18n | null };
 	const blankSeller = (): SellerRow => ({ name: '', village: '', phone: '', line: '', wechat: '', hours: null, lat: null, lon: null, note: null });
 	const sellers = () => list() as SellerRow[];
+	let shuffles = $state(0); // a new place in the list gets an empty coordinate search
 	const setSeller = (i: number, patch: Partial<SellerRow>) => (value = sellers().map((s, j) => (j === i ? { ...s, ...patch } : s)));
 	const num = (v: string) => (v.trim() === '' ? null : Number(v));
 	const list = () => (Array.isArray(value) ? (value as unknown[]) : []);
@@ -350,6 +352,7 @@
 						<label>เวลาขาย / เปิด (ไทย)<input value={sl.hours?.th ?? ''} placeholder="เช่น ทุกวัน 08:00–17:00" oninput={(e) => setSeller(i, { hours: { ...(sl.hours ?? {}), th: e.currentTarget.value } })} /></label>
 						<label>เวลาขาย / เปิด (EN)<input value={sl.hours?.en ?? ''} oninput={(e) => setSeller(i, { hours: { ...(sl.hours ?? { th: '' }), en: e.currentTarget.value } })} /></label>
 						<label>เวลาขาย / เปิด (中文)<input value={sl.hours?.zh ?? ''} oninput={(e) => setSeller(i, { hours: { ...(sl.hours ?? { th: '' }), zh: e.currentTarget.value } })} /></label>
+						<div class="wide">{#key shuffles}<GeoFinder lat={sl.lat} lon={sl.lon} onpick={(lat, lon) => setSeller(i, { lat, lon })} />{/key}</div>
 						<label>ละติจูด<input type="number" step="0.000001" min="-90" max="90" value={sl.lat ?? ''} oninput={(e) => setSeller(i, { lat: num(e.currentTarget.value) })} /></label>
 						<label>ลองจิจูด<input type="number" step="0.000001" min="-180" max="180" value={sl.lon ?? ''} oninput={(e) => setSeller(i, { lon: num(e.currentTarget.value) })} /></label>
 						<label class="wide">หมายเหตุ (ไทย)<input value={sl.note?.th ?? ''} oninput={(e) => setSeller(i, { note: { ...(sl.note ?? {}), th: e.currentTarget.value } })} /></label>
@@ -357,8 +360,8 @@
 						<label class="wide">หมายเหตุ (中文)<input value={sl.note?.zh ?? ''} oninput={(e) => setSeller(i, { note: { ...(sl.note ?? { th: '' }), zh: e.currentTarget.value } })} /></label>
 					</div>
 					<div class="inline">
-						<button type="button" class="btn quiet small" disabled={i === 0} onclick={() => { const a = [...sellers()]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; value = a; }}>↑ เลื่อนขึ้น</button>
-						<button type="button" class="btn danger small" onclick={() => (!sl.name || confirm(`ลบ “${sl.name}” ออกจากรายชื่อผู้ขาย?`)) && (value = sellers().filter((_, j) => j !== i))}>ลบผู้ขาย</button>
+						<button type="button" class="btn quiet small" disabled={i === 0} onclick={() => { const a = [...sellers()]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; value = a; shuffles++; }}>↑ เลื่อนขึ้น</button>
+						<button type="button" class="btn danger small" onclick={() => (!sl.name || confirm(`ลบ “${sl.name}” ออกจากรายชื่อผู้ขาย?`)) && ((value = sellers().filter((_, j) => j !== i)), shuffles++)}>ลบผู้ขาย</button>
 					</div>
 				</li>
 			{/each}
@@ -369,7 +372,7 @@
 			{#each list() as id, i (i)}
 				<li>
 					{placeName(places.find((p) => p.id === id)) ?? `สถานที่ถูกลบแล้ว (#${id}) กด × เพื่อเอาออก`}
-					<button type="button" class="btn quiet small" disabled={i === 0} onclick={() => { const a = [...list()]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; value = a; }}>↑</button>
+					<button type="button" class="btn quiet small" disabled={i === 0} onclick={() => { const a = [...list()]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; value = a; shuffles++; }}>↑</button>
 					<button type="button" class="btn quiet small" aria-label="เลื่อนลง" disabled={i === list().length - 1} onclick={() => { const a = [...list()]; [a[i + 1], a[i]] = [a[i], a[i + 1]]; value = a; }}>↓</button>
 					<button type="button" class="btn quiet small" aria-label="เอาออก" onclick={() => (value = list().filter((_, j) => j !== i))}>×</button>
 				</li>

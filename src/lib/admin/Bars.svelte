@@ -1,7 +1,11 @@
 <script lang="ts">
 	// Horizontal bar list: label, bar, value. Readable at any width and needs no chart library.
-	let { rows, label = (k: string) => k }: { rows: { key: string; count: number }[]; label?: (k: string) => string } = $props();
-	const max = $derived(Math.max(1, ...rows.map((r) => r.count)));
+	let {
+		rows,
+		label = (k: string) => k,
+		value = (n: number) => n.toLocaleString()
+	}: { rows: { key: string; count: number }[]; label?: (k: string) => string; value?: (n: number) => string } = $props();
+	const max = $derived(Math.max(0, ...rows.map((r) => r.count)) || 1);
 </script>
 
 {#if rows.length}
@@ -10,7 +14,7 @@
 			<li>
 				<span class="k" title={r.key}>{label(r.key)}</span>
 				<span class="bar"><span style:width="{(r.count / max) * 100}%"></span></span>
-				<span class="v">{r.count.toLocaleString()}</span>
+				<span class="v">{value(r.count)}</span>
 			</li>
 		{/each}
 	</ul>
@@ -34,12 +38,8 @@
 		font-size: var(--text-small);
 	}
 	.k {
-		/* Room above for tall Thai marks: this label clips its own overflow. */
-		padding-top: 0.5em;
 		line-height: 1.6;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 	}
 	.bar {
 		height: 10px;

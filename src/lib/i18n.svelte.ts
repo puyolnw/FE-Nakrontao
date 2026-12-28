@@ -186,6 +186,9 @@ const dict = {
 		'about.title': 'เกี่ยวกับโครงการ',
 		'about.privacy': 'นโยบายความเป็นส่วนตัว',
 		'about.survey': 'ร่วมประเมินแพลตฟอร์ม',
+		'footer.feedback': 'แบบประเมิน',
+		'footer.feedbackOpen': 'ทำแบบประเมิน',
+		'footer.feedbackScan': 'สแกนเพื่อทำแบบประเมิน',
 		'footer.research': 'ส่วนหนึ่งของโครงการวิจัย มหาวิทยาลัยราชภัฏมหาสารคาม',
 		'lang.label': 'ภาษา'
 	},
@@ -374,6 +377,9 @@ const dict = {
 		'about.title': '关于项目',
 		'about.privacy': '隐私政策',
 		'about.survey': '参与平台评价',
+		'footer.feedback': '评价问卷',
+		'footer.feedbackOpen': '填写问卷',
+		'footer.feedbackScan': '扫码填写问卷',
 		'footer.research': '玛哈沙拉堪皇家大学研究项目的一部分',
 		'lang.label': '语言'
 	},
@@ -562,6 +568,9 @@ const dict = {
 		'about.title': 'About the project',
 		'about.privacy': 'Privacy',
 		'about.survey': 'Rate this platform',
+		'footer.feedback': 'Feedback',
+		'footer.feedbackOpen': 'Take the survey',
+		'footer.feedbackScan': 'Scan to take the survey',
 		'footer.research': 'Part of a research project at Rajabhat Maha Sarakham University',
 		'lang.label': 'Language'
 	}
@@ -598,8 +607,9 @@ export function setLang(l: Lang) {
 	}
 }
 
-export function t(key: Key): string {
-	return dict[i18n.lang][key] ?? dict.th[key];
+/** `lang` overrides the site's language, for words beside an answer written in the visitor's own. */
+export function t(key: Key, lang: Lang = i18n.lang): string {
+	return dict[lang][key] ?? dict.th[key];
 }
 
 // Demo/seed content is tagged "(ตัวอย่าง)", "[Sample]", "【示例】"… so researchers can spot it in the
@@ -637,6 +647,6 @@ export function fmtTime(iso: string): string {
 }
 
 /** For keys built at runtime (e.g. `kind.${k.kind}`); falls back to the raw key when unknown. */
-export function tx(key: string): string {
-	return (dict[i18n.lang] as Record<string, string>)[key] ?? (dict.th as Record<string, string>)[key] ?? key;
+export function tx(key: string, lang: Lang = i18n.lang): string {
+	return (dict[lang] as Record<string, string>)[key] ?? (dict.th as Record<string, string>)[key] ?? key;
 }

@@ -9,7 +9,8 @@
 	import ChatWidget from '#lib/components/ChatWidget.svelte';
 	import { openChat } from '#lib/chat.svelte.ts';
 	import { i18n, t, tr, type Key } from '#lib/i18n.svelte.ts';
-	import { pickLang } from '#lib/util.ts';
+	import { pickLang, safeUrl } from '#lib/util.ts';
+	import { qrDataUrl } from '#lib/qr.ts';
 	import { logo, loadSettings, site } from '#lib/settings.svelte.ts';
 	import Crash from '#lib/components/Crash.svelte';
 	import NavProgress from '#lib/components/NavProgress.svelte';
@@ -131,6 +132,17 @@
 		{ href: '/settings', key: 'nav.settings' }
 	];
 	const year = $derived(new Date().getFullYear() + (i18n.lang === 'th' ? 543 : 0));
+	// The evaluation form set in the back office; nothing shows while it is empty.
+	const feedback = $derived(safeUrl(site.value.feedback?.url));
+	let feedbackQr = $state('');
+	$effect(() => {
+		const target = feedback;
+		feedbackQr = '';
+		if (!target || isAdmin) return;
+		let stale = false;
+		qrDataUrl(target, 8).then((src) => !stale && (feedbackQr = src)).catch(() => {});
+		return () => (stale = true);
+	});
 	$effect(() => startThaiWrap());
 </script>
 
@@ -195,6 +207,13 @@
 					<p class="fh">{t('place.contact')}</p>
 					{#if site.value.site?.contact}
 						{#each pickLang(site.value.site.contact, i18n.lang).split(/\s*·\s*/) as line (line)}<p class="contact-line">{line.replace(/(\d)-(\d)/g, '$1\u2011$2')}</p>{/each}
+					{/if}
+					{#if feedback}
+						<div class="feedback">
+							<p class="fh">{t('footer.feedback')}</p>
+							{#if feedbackQr}<img src={feedbackQr} alt={t('footer.feedbackScan')} width="120" height="120" loading="lazy" />{/if}
+							<a class="btn quiet" href={feedback} target="_blank" rel="noopener noreferrer">{t('footer.feedbackOpen')} <ArrowUpRight size={16} /></a>
+						</div>
 					{/if}
 				</div>
 			</div>
@@ -355,6 +374,12 @@
 		align-items: center;
 		min-height: 44px;
 	}
+	/* Keeps the floating chat button off the last links. */
+	@media (min-width: 700px) {
+		.bottom {
+			padding-right: 200px;
+		}
+	}
 	/* Phones & tablets: the tab bar already offers the main destinations, so the footer
 	   keeps only the secondary links, two columns, and a shorter call-out. */
 	@media (max-width: 1023px) {
@@ -441,6 +466,25 @@
 		}
 		.fbrand {
 			grid-column: 1 / -1 !important;
+		}
+	}
+	.feedback {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
+		margin-top: var(--space-4);
+	}
+	.feedback .fh {
+		margin: 0;
+	}
+	.feedback img {
+		border-radius: 10px;
+		background: #ffffff;
+	}
+	/* A phone cannot scan its own screen: the button is enough there. */
+	@media (max-width: 699px) {
+		.feedback img {
+			display: none;
 		}
 	}
 	.contact-line {
